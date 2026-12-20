@@ -5,25 +5,10 @@
 
 #include "globals.hpp"
 
-#include <ctime>
-#include <random>
-#include <sstream>
 #include <unordered_map>
 #include <yaml-cpp/yaml.h>
     
 namespace SpriteComponents {
-    Direction toDirection(const std::string& direction) {
-        static const std::unordered_map<std::string, Direction> directionMap = {
-            {"LEFT", Direction::LEFT},
-            {"RIGHT", Direction::RIGHT},
-            {"UP", Direction::UP},
-            {"DOWN", Direction::DOWN}
-        };
-
-        auto it = directionMap.find(direction);
-        return (it != directionMap.end()) ? it->second : Direction::NONE;
-    }
-
     sf::Color toSfColor(const std::string& color) {
         static const std::unordered_map<std::string, sf::Color> colorMap = {
             {"RED", sf::Color::Red},
@@ -45,20 +30,11 @@ namespace SpriteComponents {
 }
 
 namespace Constants {
-    // make random position from upper right corner
-    sf::Vector2f makeRandomPosition(){
-        float xPos = static_cast<float>(WORLD_WIDTH - std::rand() % static_cast<int>(WORLD_WIDTH / 2));
-        float yPos = 0.0f;
-        return sf::Vector2f{ xPos, yPos }; 
-    }
-
     void initialize(){
-        std::srand(static_cast<unsigned int>(std::time(nullptr))); 
-
         readFromYaml(std::filesystem::path("src/game/globals/config.yaml"));
 
         loadAssets();
-        makeRectsAndBitmasks(); 
+        makeRects(); 
     }
 
     void readFromYaml(const std::filesystem::path configFile) {
@@ -66,31 +42,18 @@ namespace Constants {
             YAML::Node config = YAML::LoadFile(configFile);
 
             // Load game display settings
-            WORLD_SCALE = config["world"]["scale"].as<float>();
             WORLD_WIDTH = config["world"]["width"].as<unsigned short>();
             WORLD_HEIGHT = config["world"]["height"].as<unsigned short>();
             FRAME_LIMIT = config["world"]["frame_limit"].as<unsigned short>();
             GAME_TITLE = config["world"]["title"].as<std::string>();
             VIEW_SIZE_X = config["world"]["view"]["size_x"].as<float>();
             VIEW_SIZE_Y = config["world"]["view"]["size_y"].as<float>();
-            VIEW_INITIAL_CENTER = {config["world"]["view"]["initial_center"]["x"].as<float>(),
-                                config["world"]["view"]["initial_center"]["y"].as<float>()};
-            VIEW_RECT = { 0.0f, 0.0f, VIEW_SIZE_X, VIEW_SIZE_Y };
             FOV = config["world"]["FOV"].as<unsigned short>(); 
             RAYS_NUM = config["world"]["rays_num"].as<size_t>(); 
             WALL_COLOR = SpriteComponents::toSfColor(config["world"]["wall_color"].as<std::string>());
 
-            // Load score settings
-            INITIAL_SCORE = config["score"]["initial"].as<unsigned short>(); 
-
             // Load animation settings
             ANIMATION_CHANGE_TIME = config["animation"]["change_time"].as<float>();
-            PASSTHROUGH_OFFSET = config["animation"]["passthrough_offset"].as<short>();
-
-            // Load sprite and text settings
-            SPRITE_OUT_OF_BOUNDS_OFFSET = config["sprite"]["out_of_bounds_offset"].as<unsigned short>();
-            SPRITE_OUT_OF_BOUNDS_ADJUSTMENT = config["sprite"]["out_of_bounds_adjustment"].as<unsigned short>();
-            PLAYER_Y_POS_BOUNDS_RUN = config["sprite"]["player_y_pos_bounds_run"].as<unsigned short>();
 
             ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
             /////////////////////////////////////////////////// Lobby Scene ///////////////////////////////////////////////////////////
@@ -124,8 +87,6 @@ namespace Constants {
             SPRITE1_SPEED = config["sprites"]["sprite1"]["speed"].as<float>();
             SPRITE1_ACCELERATION = {config["sprites"]["sprite1"]["acceleration"]["x"].as<float>(),
                                 config["sprites"]["sprite1"]["acceleration"]["y"].as<float>()};   
-            SPRITE1_JUMP_ACCELERATION = {config["sprites"]["sprite1"]["jump_acceleration"]["x"].as<float>(),
-                                config["sprites"]["sprite1"]["jump_acceleration"]["y"].as<float>()};           
             SPRITE1_INDEXMAX = config["sprites"]["sprite1"]["index_max"].as<short>();
             SPRITE1_ANIMATIONROWS = config["sprites"]["sprite1"]["animation_rows"].as<short>();
             SPRITE1_POSITION = {config["sprites"]["sprite1"]["position"]["x"].as<float>(),
@@ -138,8 +99,6 @@ namespace Constants {
             SPRITE2_SPEED = config["sprites"]["sprite2"]["speed"].as<float>();
             SPRITE2_ACCELERATION = {config["sprites"]["sprite2"]["acceleration"]["x"].as<float>(),
                                 config["sprites"]["sprite2"]["acceleration"]["y"].as<float>()};
-            SPRITE2_JUMP_ACCELERATION = {config["sprites"]["sprite2"]["jump_acceleration"]["x"].as<float>(),
-                                config["sprites"]["sprite2"]["jump_acceleration"]["y"].as<float>()};            
             SPRITE2_INDEXMAX = config["sprites"]["sprite2"]["index_max"].as<short>();
             SPRITE2_ANIMATIONROWS = config["sprites"]["sprite2"]["animation_rows"].as<short>();
             SPRITE2_POSITION = {config["sprites"]["sprite2"]["position"]["x"].as<float>(),
@@ -169,10 +128,6 @@ namespace Constants {
             BUTTON3_SCALE = {config["sprites"]["button3"]["scale"]["x"].as<float>(),
                             config["sprites"]["button3"]["scale"]["y"].as<float>()};  
 
-            BUTTON4_PATH = config["sprites"]["button4"]["path"].as<std::string>();    
-            BUTTON4_POSITION = {config["sprites"]["button4"]["position"]["x"].as<float>(),
-                                config["sprites"]["button4"]["position"]["y"].as<float>()};
-        
             // Load pawn paths and settings
             PAWN1_PATH = config["sprites"]["pawn_1"]["path"].as<std::string>();
             PAWN1_POSITION = {config["sprites"]["pawn_1"]["position"]["x"].as<float>(),
@@ -286,7 +241,6 @@ namespace Constants {
             BACKGROUNDMUSIC_PATH = config["music"]["background_music"]["path"].as<std::string>();
             BACKGROUNDMUSIC_VOLUME = config["music"]["background_music"]["volume"].as<float>();
             BACKGROUNDMUSIC_LOOP = config["music"]["background_music"]["loop"].as<bool>();
-            BACKGROUNDMUSIC_ENDINGVOLUME = config["music"]["background_music"]["ending_volume"].as<float>();
             
             // Load sound settings
             BUTTONCLICKSOUND_PATH = config["sound"]["button_click"]["path"].as<std::string>();
@@ -315,7 +269,6 @@ namespace Constants {
         if (!BUTTON1_TEXTURE->loadFromFile(BUTTON1_PATH)) log_warning("Failed to load button1 texture");  
         if (!BUTTON2_TEXTURE->loadFromFile(BUTTON2_PATH)) log_warning("Failed to load button2 texture");  
         if (!BUTTON3_TEXTURE->loadFromFile(BUTTON3_PATH)) log_warning("Failed to load button3 texture");  
-        if (!BUTTON4_TEXTURE->loadFromFile(BUTTON4_PATH)) log_warning("Failed to load button4 texture");  
         if (!BACKGROUNDBIG_TEXTURE->loadFromFile(BACKGROUNDBIG_PATH)) log_warning("Failed to load background big texture");
         if (!BACKGROUND1_TEXTURE->loadFromFile(BACKGROUND1_PATH)) log_warning("Failed to load background 1 texture");
         if (!BACKGROUND2_TEXTURE->loadFromFile(BACKGROUND2_PATH)) log_warning("Failed to load background 2 texture");
@@ -334,21 +287,11 @@ namespace Constants {
         if (!TEXT_FONT->loadFromFile(TEXT_PATH)) log_warning("Failed to load text font");
     }
 
-    void makeRectsAndBitmasks(){
+    void makeRects(){
         SPRITE1_ANIMATIONRECTS.reserve(SPRITE1_INDEXMAX); 
         SPRITE1_ANIMATIONRECTS.emplace_back(sf::IntRect{0, 0, 31, 31});
-        SPRITE1_BITMASK.reserve(SPRITE1_INDEXMAX); 
-        // make bitmasks for tiles 
-        for (const auto& rect : SPRITE1_ANIMATIONRECTS ) {
-            SPRITE1_BITMASK.emplace_back(createBitmask(SPRITE1_TEXTURE, rect, 0));
-        }
         SPRITE2_ANIMATIONRECTS.reserve(SPRITE2_INDEXMAX); 
         SPRITE2_ANIMATIONRECTS.emplace_back(sf::IntRect{0, 0, 31, 31});
-        SPRITE2_BITMASK.reserve(SPRITE2_INDEXMAX); 
-        // make bitmasks for tiles 
-        for (const auto& rect : SPRITE2_ANIMATIONRECTS ) {
-            SPRITE2_BITMASK.emplace_back(createBitmask(SPRITE2_TEXTURE, rect, 0));
-        }
 
         BUTTON1_ANIMATIONRECTS.reserve(BUTTON1_INDEXMAX);
         for (int row = 0; row < BUTTON1_ANIMATIONROWS; ++row) {
@@ -356,36 +299,12 @@ namespace Constants {
                 BUTTON1_ANIMATIONRECTS.emplace_back(sf::IntRect{col * 192, row * 76, 192, 76});
             }
         }
-        BUTTON1_BITMASK.reserve(BUTTON1_INDEXMAX); 
-        // make bitmasks for tiles 
-        for (const auto& rect : BUTTON1_ANIMATIONRECTS ) {
-            BUTTON1_BITMASK.emplace_back(createBitmask(BUTTON1_TEXTURE, rect));
-        }
-
-        BUTTON2_BITMASK.reserve(BUTTON1_INDEXMAX); 
-        // make bitmasks for tiles 
-        for (const auto& rect : BUTTON1_ANIMATIONRECTS ) {
-            BUTTON2_BITMASK.emplace_back(createBitmask(BUTTON2_TEXTURE, rect));
-        }
-
         BUTTON3_ANIMATIONRECTS.reserve(BUTTON3_INDEXMAX);
         for (int row = 0; row < BUTTON3_ANIMATIONROWS; ++row) {
             for (int col = 0; col < BUTTON3_INDEXMAX / BUTTON3_ANIMATIONROWS; ++col) {
                 BUTTON3_ANIMATIONRECTS.emplace_back(sf::IntRect{col * 576, row * 228, 576, 228});
             }
         }
-        BUTTON3_BITMASK.reserve(BUTTON3_INDEXMAX); 
-        // make bitmasks for tiles 
-        for (const auto& rect : BUTTON3_ANIMATIONRECTS ) {
-            BUTTON3_BITMASK.emplace_back(createBitmask(BUTTON3_TEXTURE, rect));
-        }
-
-        BUTTON4_BITMASK.reserve(BUTTON3_INDEXMAX); 
-        // make bitmasks for tiles 
-        for (const auto& rect : BUTTON3_ANIMATIONRECTS ) {
-            BUTTON4_BITMASK.emplace_back(createBitmask(BUTTON4_TEXTURE, rect));
-        }
-
         BOARDTILES_RECTS[P1_GOAL_TILE_INDEX] = BOARDTILES_RECTS[P2_GOAL_TILE_INDEX] = sf::IntRect{0, 0, 46, 33}; // p1,p2 goal block
         BOARDTILES_RECTS[PATH_TILE_INDEX] = sf::IntRect{0, 33, 33, 33}; // path block
         BOARDTILES_RECTS[WALL_TILEX_INDEX] = sf::IntRect{0, 66, 33, 9}; // stick horizontal
@@ -396,113 +315,6 @@ namespace Constants {
         BOARDTILES_RECTS[WALLBLANK_INDEX] = sf::IntRect{0, 66, 11, 9}; // wall right and left short blank block
         BOARDTILES_RECTS[WALLTOP_INDEX] = sf::IntRect{0, 66, 23, 9}; // wall top and down
 
-        for (size_t i = 0; i < BOARDTILES_RECTS.size(); ++i) {
-            BOARDTILES_BITMASK[i] = createBitmask(BOARDTILES_TEXTURE, BOARDTILES_RECTS[i]);
-        }
-
         log_info("\tConstants initialized");
     }
-
-    std::shared_ptr<sf::Uint8[]> createBitmask( const std::shared_ptr<sf::Texture>& texture, const sf::IntRect& rect, const float transparency) {
-        if (!texture) {
-            log_warning("\tfailed to create bitmask ( texture is empty )");
-            return nullptr;
-        }
-
-        // Ensure the rect is within the bounds of the texture
-        sf::Vector2u textureSize = texture->getSize();
-        if (rect.left < 0 || rect.top < 0 || 
-            rect.left + rect.width > static_cast<int>(textureSize.x) || 
-            rect.top + rect.height > static_cast<int>(textureSize.y)) {
-            log_warning("\tfailed to create bitmask ( rect is out of bounds)");
-            return nullptr;
-        }
-
-        sf::Image image = texture->copyToImage();
-        unsigned int width = rect.width;
-        unsigned int height = rect.height;
-
-        unsigned int bitmaskSize = (width * height) / 8 + ((width * height) % 8 != 0); // rounding up
-        std::shared_ptr<sf::Uint8[]> bitmask(new sf::Uint8[bitmaskSize](), std::default_delete<sf::Uint8[]>());
-
-        for (unsigned int y = 0; y < height; ++y) {
-            for (unsigned int x = 0; x < width; ++x) {
-                sf::Color pixelColor = image.getPixel(rect.left + x, rect.top + y);
-                unsigned int bitIndex = y * width + x;
-                unsigned int byteIndex = bitIndex / 8;
-                unsigned int bitPosition = bitIndex % 8;
-
-                // Use transparency threshold if provided, otherwise default to alpha > 128
-                if ((transparency > 0.0f && pixelColor.a >= static_cast<sf::Uint8>(transparency * 255)) || 
-                    (transparency <= 0.0f && pixelColor.a > 128)) {
-                    bitmask[byteIndex] |= (1 << bitPosition);
-                }
-            }
-        }
-        return bitmask;
-    }
-
-    std::shared_ptr<sf::Uint8[]> createBitmaskForBottom(const std::shared_ptr<sf::Texture>& texture, const sf::IntRect& rect, const float transparency, int rows) {
-        if (!texture) {
-            log_warning("\tfailed to create bitmask ( texture is empty )");
-            return nullptr;
-        }
-
-        // Ensure the rect is within the bounds of the texture
-        sf::Vector2u textureSize = texture->getSize();
-        if (rect.left < 0 || rect.top < 0 || 
-            rect.left + rect.width > static_cast<int>(textureSize.x) || 
-            rect.top + rect.height > static_cast<int>(textureSize.y)) {
-            log_warning("\tfailed to create bitmask ( rect is out of bounds)");
-            return nullptr;
-        }
-
-        sf::Image image = texture->copyToImage();
-        unsigned int width = rect.width;
-        unsigned int height = rect.height;
-
-        unsigned int bitmaskSize = (width * height) / 8 + ((width * height) % 8 != 0); // rounding up
-        std::shared_ptr<sf::Uint8[]> bitmask(new sf::Uint8[bitmaskSize](), std::default_delete<sf::Uint8[]>());
-
-        // Start processing only the last selected rows of the rectangle
-        unsigned int startRow = (rows > 0 && height >= static_cast<unsigned int>(rows)) ? height - rows : 0;
-
-        for (unsigned int y = startRow; y < height; ++y) {
-            for (unsigned int x = 0; x < width; ++x) {
-                sf::Color pixelColor = image.getPixel(rect.left + x, rect.top + y);
-                unsigned int bitIndex = y * width + x;
-                unsigned int byteIndex = bitIndex / 8;
-                unsigned int bitPosition = bitIndex % 8;
-
-                // Use transparency threshold if provided, otherwise default to alpha > 128
-                if ((transparency > 0.0f && pixelColor.a >= static_cast<sf::Uint8>(transparency * 255)) || 
-                    (transparency <= 0.0f && pixelColor.a > 128)) {
-                    bitmask[byteIndex] |= (1 << bitPosition);
-                }
-            }
-        }
-
-        return bitmask;
-    }
-    void printBitmaskDebug(const std::shared_ptr<sf::Uint8[]>& bitmask, unsigned int width, unsigned int height) {
-        std::stringstream bitmaskStream;
-
-        for (unsigned int y = 0; y < height; ++y) {
-            for (unsigned int x = 0; x < width; ++x) {
-                unsigned int bitIndex = y * width + x;
-                unsigned int byteIndex = bitIndex / 8;
-                int bitPosition = 7 - (bitIndex % 8); // High bit to low bit order
-
-                if (bitmask[byteIndex] & (1 << bitPosition)) {
-                    bitmaskStream << '1';
-                } else {
-                    bitmaskStream << '0';
-                }
-            }
-            bitmaskStream << std::endl; // Move to the next row
-        }
-        log_info(bitmaskStream.str());
-    }
-
 }
-

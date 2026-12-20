@@ -115,7 +115,6 @@ void GameManager::handleEventInput() {
         // mouse position (no click), used to preview walls
         if (isMyTurn()) {
             ctx.middleViewMouseCurrentPosition_f = window.mapPixelToCoords(sf::Mouse::getPosition(window), ctx.middleView);
-            ctx.middleViewMouseCurrentPosition_i = static_cast<sf::Vector2i>(ctx.middleViewMouseCurrentPosition_f);
             if (isNetworkEnabled) {
                 sendNetworkMessage("MOUSE_CURRENT", std::to_string(ctx.middleViewMouseCurrentPosition_f.x) + "," + std::to_string(ctx.middleViewMouseCurrentPosition_f.y));
             }
@@ -147,9 +146,6 @@ void GameManager::handleKey(sf::Keyboard::Key key, bool isPressed) {
         case sf::Keyboard::A:     flag = &ctx.flagEvents.aPressed;     name = "A"; break;
         case sf::Keyboard::S:     flag = &ctx.flagEvents.sPressed;     name = "S"; break;
         case sf::Keyboard::D:     flag = &ctx.flagEvents.dPressed;     name = "D"; break;
-        case sf::Keyboard::Space: flag = &ctx.flagEvents.spacePressed; name = "SPACE"; break;
-        case sf::Keyboard::B:     ctx.flagEvents.bPressed = isPressed; return;
-        case sf::Keyboard::M:     ctx.flagEvents.mPressed = isPressed; return;
         default: return;
     }
 
@@ -161,14 +157,10 @@ void GameManager::handleKey(sf::Keyboard::Key key, bool isPressed) {
 void GameManager::updateMouseClickPositions(sf::Vector2f worldPos) {
     sf::RenderWindow& window = mainWindow.getWindow();
     ctx.worldMouseClickedPosition_f = worldPos;
-    ctx.worldMouseClickedPosition_i = static_cast<sf::Vector2i>(worldPos);
 
-    // the same click in the coordinates of the left and middle views
+    // the same click in the coordinates of the middle view
     sf::Vector2i pixel = window.mapCoordsToPixel(worldPos, sf::View(sf::FloatRect(0.f, 0.f, Constants::WORLD_WIDTH, Constants::WORLD_HEIGHT)));
-    ctx.leftViewMouseClickedPosition_f = window.mapPixelToCoords(pixel, ctx.leftView);
-    ctx.leftViewMouseClickedPosition_i = static_cast<sf::Vector2i>(ctx.leftViewMouseClickedPosition_f);
     ctx.middleViewMouseClickedPosition_f = window.mapPixelToCoords(pixel, ctx.middleView);
-    ctx.middleViewMouseClickedPosition_i = static_cast<sf::Vector2i>(ctx.middleViewMouseClickedPosition_f);
 
     ctx.flagEvents.mouseClicked = true;
 }
@@ -242,22 +234,6 @@ void GameManager::processNetworkMessage(const NetworkMessage& msg) {
         else if (key == "S") ctx.flagEvents.sPressed = state;
         else if (key == "A") ctx.flagEvents.aPressed = state;
         else if (key == "D") ctx.flagEvents.dPressed = state;
-        else if (key == "SPACE") ctx.flagEvents.spacePressed = state;
-    }
-    else if (msg.type == "SCENE_STATE") {
-        // Only clients should apply remote scene state
-        if (networkRole != NetworkRole::CLIENT) return;
-        if (msg.data == "LOBBY") {
-            ctx.lobbyEvents.sceneStart = true;
-            ctx.lobbyEvents.sceneEnd = false;
-            ctx.gameScene1Flags.sceneStart = false;
-            ctx.gameScene1Flags.sceneEnd = true;
-        } else if (msg.data == "GAME") {
-            ctx.gameScene1Flags.sceneStart = true;
-            ctx.gameScene1Flags.sceneEnd = false;
-            ctx.lobbyEvents.sceneStart = false;
-            ctx.lobbyEvents.sceneEnd = true;
-        }
     }
     else if (msg.type == "GAME_STATE_SYNC") {
         // Only clients should apply remote game state
@@ -271,7 +247,6 @@ void GameManager::processNetworkMessage(const NetworkMessage& msg) {
         // "x,y" in middle-view coordinates
         if (auto pos = protocol::parseFloatPair(msg.data)) {
             ctx.middleViewMouseCurrentPosition_f = {pos->first, pos->second};
-            ctx.middleViewMouseCurrentPosition_i = static_cast<sf::Vector2i>(ctx.middleViewMouseCurrentPosition_f);
         }
     }
     else if (msg.type == "TEXT_INPUT") {
@@ -279,9 +254,6 @@ void GameManager::processNetworkMessage(const NetworkMessage& msg) {
     }
     else if (msg.type == "TEXT_BACKSPACE") {
         if (!ctx.inputText.empty()) ctx.inputText.pop_back();
-    }
-    else if (msg.type == "TEXT_STATE_SYNC") {
-        if (networkRole == NetworkRole::CLIENT) ctx.inputText = msg.data;
     }
 }
 

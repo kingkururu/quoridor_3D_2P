@@ -37,7 +37,7 @@ endif
 
 # ---- project --------------------------------------------------------------
 INCLUDE_DIRS := src src/game src/game/globals src/game/core src/game/physics \
-                src/game/camera src/game/utils src/game/scenes src/game/rules \
+                src/game/camera src/game/scenes src/game/rules \
                 assets/sprites assets/fonts assets/sound assets/tiles \
                 libs/logging network
 INCLUDES := $(addprefix -I,$(INCLUDE_DIRS))

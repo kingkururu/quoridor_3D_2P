@@ -8,7 +8,7 @@
 
 // text class constructor, sets up color, size, font, position, text message 
 TextClass::TextClass(sf::Vector2f position, unsigned int size, sf::Color color, std::weak_ptr<sf::Font> font, const std::string& testMessage)
-    : position(position), size(size), color(color), font(font), text(std::make_unique<sf::Text>()) {
+    : position(position), color(color), font(font), text(std::make_unique<sf::Text>()) {
 
     try {  
         auto fontptr = font.lock();  

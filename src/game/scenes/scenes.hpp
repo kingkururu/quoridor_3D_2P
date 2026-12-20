@@ -10,14 +10,13 @@
 
 #include "physics.hpp"
 #include "rules.hpp"
-#include "utils.hpp"
 #include "window.hpp"
 
 // Base scene class
 class Scene {
 public:
   Scene(sf::RenderWindow& gameWindow, GameContext& context)
-    : window(gameWindow), ctx(context), quadtree(0.0f, 0.0f, Constants::WORLD_WIDTH, Constants::WORLD_HEIGHT) {}
+    : window(gameWindow), ctx(context) {}
   virtual ~Scene() = default;
 
   // base functions inside scene
@@ -27,29 +26,16 @@ public:
 protected:
   sf::RenderWindow& window; // from game.hpp
   GameContext& ctx; // shared game state, owned by GameManager
-  FlagSystem::SceneEvents sceneEvents; // scene's own flag events
-
-  virtual void setInitialTimes(){};
-  virtual void insertItemsInQuadtree(){};
-
-  virtual void setTime(){};
 
   virtual void handleInput(){};
-
-  virtual void respawnAssets(){};
 
   virtual void handleGameEvents(){};
 
   virtual void update(){};
   virtual void draw();
-  virtual void moveViewPortWASD();
-
-  void restartScene();
 
   template<typename drawableType>
   void drawVisibleObject(drawableType& drawable){ if (drawable && drawable->getVisibleState()) window.draw(*drawable); }
-
-  physics::Quadtree quadtree;
 };
 
 // first screen: play on one computer, or go to the network lobby
@@ -68,7 +54,6 @@ private:
   std::unique_ptr<Button> button2; // 2 comp button
 
   std::unique_ptr<TextClass> titleText;
-  std::unique_ptr<TextClass> hostCodeText;
 };
 
 // network lobby: host a game, or type the host's IP to join
@@ -97,8 +82,6 @@ public:
   void createAssets() override;
 
 private:
-  void insertItemsInQuadtree() override;
-
   void handleInput() override;
   void handleMouseKey();
   void handleMovementKeys();
@@ -114,11 +97,7 @@ private:
   bool attemptMovement(Player& player, const Player* otherPlayer, unsigned int currentTileIndex, bool isOnStartTile, bool isForward);
   void endTurnIfMoveDone(Player& player, size_t& moveCount, unsigned int& prevPathIndex, bool isOnStartTile);
 
-  void setTime() override;
-
   void handleGameEvents() override;
-
-  void update() override;
 
   void draw() override;
   void drawInLeftView();

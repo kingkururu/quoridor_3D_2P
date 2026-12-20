@@ -8,7 +8,7 @@
 
 // Sound class constructor, sets the buffer and volume 
 SoundClass::SoundClass(std::weak_ptr<sf::SoundBuffer> soundBuffer, float volume)
-    : soundBuffer(soundBuffer), sound(std::make_unique<sf::Sound>()), volume(volume) {
+    : soundBuffer(soundBuffer), sound(std::make_unique<sf::Sound>()) {
     try {
         auto soundBuff = soundBuffer.lock();
         if (!soundBuff) {
@@ -28,7 +28,7 @@ SoundClass::SoundClass(std::weak_ptr<sf::SoundBuffer> soundBuffer, float volume)
 
 // Music class constructor, takes in and sets music pointer and volume 
 MusicClass::MusicClass(std::unique_ptr<sf::Music> musicLoad, float volume)
-    : music(std::move(musicLoad)), volume(volume) {
+    : music(std::move(musicLoad)) {
     try {
         if (!music) {
             throw std::runtime_error("Error loading music");
@@ -40,25 +40,5 @@ MusicClass::MusicClass(std::unique_ptr<sf::Music> musicLoad, float volume)
     } catch (const std::exception& e) {
         log_error(e.what()); 
         music.reset();  
-    }
-}
-
-// Sets new volume for sound 
-void SoundClass::setVolume(float newVolume) {
-    volume = newVolume;
-
-    if (sound) {
-        sound->setVolume(volume); 
-        log_info("Sound volume set to " + std::to_string(volume));  // Log volume change
-    }
-}
-
-// Sets new volume for music 
-void MusicClass::setVolume(float newVolume) {
-    volume = newVolume;
-
-    if (music) {
-        music->setVolume(volume); 
-        log_info("Music volume set to " + std::to_string(volume));  // Log volume change
     }
 }

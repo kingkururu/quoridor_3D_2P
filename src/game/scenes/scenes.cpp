@@ -13,11 +13,7 @@
 void Scene::runScene() {
     if (ctx.flagEvents.gameEnd) return; // Early exit if game ended
 
-    setTime();
-
     handleInput();
-
-    respawnAssets();
 
     handleGameEvents();
 
@@ -30,19 +26,6 @@ void Scene::draw(){
     window.display();
  }
 
-void Scene::moveViewPortWASD(){
-    // move view port
-    if(ctx.flagEvents.aPressed) ctx.middleView.move(sf::Vector2f(-10, 0));
-    if(ctx.flagEvents.dPressed) ctx.middleView.move(sf::Vector2f(10, 0));
-    if(ctx.flagEvents.sPressed) ctx.middleView.move(sf::Vector2f(0, 10));
-    if(ctx.flagEvents.wPressed) ctx.middleView.move(sf::Vector2f(0, -10));
-}
-
-// Resets everything for scene to start again. The position, moveState, flagEvents, etc are all reset
-void Scene::restartScene() {
-    sceneEvents.resetFlags();
-}
-
 //////////////////////////////////////////////////////////////////////////////////////////////
 //////////////////////////////////////////////////////////////////////////////////////////////
 // Lobby Scene down below
@@ -54,12 +37,11 @@ LobbyScene::LobbyScene(sf::RenderWindow& gameWindow, GameContext& context) : Sce
 void LobbyScene::createAssets(){
     background = std::make_unique<Sprite>(Constants::BACKGROUNDBIG_POSITION, Constants::BACKGROUNDBIG_SCALE, Constants::BACKGROUND1_TEXTURE);
     titleText = std::make_unique<TextClass>(Constants::LOBBYTEXT_POSITION, Constants::LOBBYTEXT_SIZE, Constants::LOBBYTEXT_COLOR, Constants::LOBBYTEXT_FONT, Constants::LOBBYTEXT_MESSAGE);
-    hostCodeText = std::make_unique<TextClass>(Constants::HOSTCODETEXT_POSITION, Constants::HOSTCODETEXT_SIZE, Constants::HOSTCODETEXT_COLOR, Constants::LOBBYTEXT_FONT, Constants::HOSTCODETEXT_MESSAGE);
 
-    button = std::make_unique<Button>(Constants::BUTTON1_POSITION, Constants::BUTTON1_SCALE, Constants::BUTTON1_TEXTURE, Constants::BUTTON1_ANIMATIONRECTS, Constants::BUTTON1_INDEXMAX, utils::convertToWeakPtrVector(Constants::BUTTON1_BITMASK));
+    button = std::make_unique<Button>(Constants::BUTTON1_POSITION, Constants::BUTTON1_SCALE, Constants::BUTTON1_TEXTURE, Constants::BUTTON1_ANIMATIONRECTS, Constants::BUTTON1_INDEXMAX);
     button->setRects(0); // set to first rect
 
-    button2 = std::make_unique<Button>(Constants::BUTTON2_POSITION, Constants::BUTTON1_SCALE, Constants::BUTTON2_TEXTURE, Constants::BUTTON1_ANIMATIONRECTS, Constants::BUTTON1_INDEXMAX, utils::convertToWeakPtrVector(Constants::BUTTON2_BITMASK));
+    button2 = std::make_unique<Button>(Constants::BUTTON2_POSITION, Constants::BUTTON1_SCALE, Constants::BUTTON2_TEXTURE, Constants::BUTTON1_ANIMATIONRECTS, Constants::BUTTON1_INDEXMAX);
     button2->setRects(0); // set to first rect
 
     log_info("created assets in lobby scene");
@@ -115,7 +97,7 @@ void Lobby2Scene::createAssets(){
     joinCodeText = std::make_unique<TextClass>(Constants::HOSTCODETEXT_POSITION, Constants::HOSTCODETEXT_SIZE, Constants::HOSTCODETEXT_COLOR, Constants::LOBBYTEXT_FONT, Constants::HOSTCODETEXT_MESSAGE);
     hostIPText = std::make_unique<TextClass>(Constants::HOSTIPTEXT_POSITION, Constants::HOSTIPTEXT_SIZE, Constants::HOSTIPTEXT_COLOR, Constants::LOBBYTEXT_FONT, "");
 
-    hostButton = std::make_unique<Button>(Constants::BUTTON3_POSITION, Constants::BUTTON3_SCALE, Constants::BUTTON3_TEXTURE, Constants::BUTTON3_ANIMATIONRECTS, Constants::BUTTON3_INDEXMAX, utils::convertToWeakPtrVector(Constants::BUTTON3_BITMASK));
+    hostButton = std::make_unique<Button>(Constants::BUTTON3_POSITION, Constants::BUTTON3_SCALE, Constants::BUTTON3_TEXTURE, Constants::BUTTON3_ANIMATIONRECTS, Constants::BUTTON3_INDEXMAX);
     hostButton->setRects(0); // set to first rect
 
     log_info("created assets in lobby2 scene");
@@ -184,9 +166,9 @@ void GamePlayScene::createAssets() {
         globalTimer.Reset();
 
         player = std::make_unique<Player>(Constants::SPRITE1_POSITION, Constants::SPRITE1_SCALE, Constants::SPRITE1_TEXTURE, Constants::SPRITE1_SPEED, Constants::SPRITE1_ACCELERATION,
-                                          Constants::SPRITE1_ANIMATIONRECTS, Constants::SPRITE1_INDEXMAX, utils::convertToWeakPtrVector(Constants::SPRITE1_BITMASK));
+                                          Constants::SPRITE1_ANIMATIONRECTS, Constants::SPRITE1_INDEXMAX);
         player2 = std::make_unique<Player>(Constants::SPRITE2_POSITION, Constants::SPRITE2_SCALE, Constants::SPRITE2_TEXTURE, Constants::SPRITE2_SPEED, Constants::SPRITE2_ACCELERATION,
-                                          Constants::SPRITE2_ANIMATIONRECTS, Constants::SPRITE2_INDEXMAX, utils::convertToWeakPtrVector(Constants::SPRITE2_BITMASK));
+                                          Constants::SPRITE2_ANIMATIONRECTS, Constants::SPRITE2_INDEXMAX);
         player2->returnSpritesShape().rotate(180.0f);
         player2->setHeadingAngle(player2->returnSpritesShape().getRotation());
 
@@ -217,7 +199,7 @@ void GamePlayScene::createAssets() {
         for (size_t kind = 0; kind < boardTiles.size(); ++kind) {
             bool walkable = kind < static_cast<size_t>(rules::TileKind::BorderLong);
             size_t rect = tileRectIndex[kind];
-            boardTiles[kind] = std::make_shared<Tile>(Constants::BOARDTILES_SCALE, Constants::BOARDTILES_TEXTURE, Constants::BOARDTILES_RECTS[rect], Constants::BOARDTILES_BITMASK[rect], walkable);
+            boardTiles[kind] = std::make_shared<Tile>(Constants::BOARDTILES_SCALE, Constants::BOARDTILES_TEXTURE, Constants::BOARDTILES_RECTS[rect], walkable);
         }
 
         boardTileMap = std::make_unique<BoardTileMap>(boardTiles, Constants::BOARDTILES_ROW, Constants::BOARDTILES_COL); // 19 x 21 tiles including walls
@@ -240,31 +222,11 @@ void GamePlayScene::createAssets() {
 
         player1Text = std::make_unique<TextClass>(Constants::PLAYER1TEXT_POSITION, Constants::PLAYER1TEXT_SIZE, Constants::PLAYER1TEXT_COLOR, Constants::TEXT_FONT, Constants::PLAYER1TEXT_MESSAGE);
         player2Text = std::make_unique<TextClass>(Constants::PLAYER2TEXT_POSITION, Constants::PLAYER2TEXT_SIZE, Constants::PLAYER2TEXT_COLOR, Constants::TEXT_FONT, Constants::PLAYER2TEXT_MESSAGE);
-        insertItemsInQuadtree();
-        setInitialTimes();
 
         globalTimer.End("initializing assets in scene 1"); // for logging purposes
     }
     catch (const std::exception& e) {
         log_error("Exception in createAssets: " + std::string(e.what()));
-    }
-}
-
-// Only the players go in the quadtree: the board tiles never move and are looked up
-// through the board's own grid (BoardTileMap::getTilesInRect).
-void GamePlayScene::insertItemsInQuadtree(){
-    quadtree.insert(player);
-    quadtree.insert(player2);
-}
-
-void GamePlayScene::setTime(){
-    if(ctx.gameScene1Flags.begin){
-        ctx.globalTime += ctx.deltaTime;
-    }
-    if(ctx.flagEvents.spacePressed || ctx.spacePressedElapsedTime) {
-        ctx.spacePressedElapsedTime += ctx.deltaTime;
-    } else {
-        ctx.spacePressedElapsedTime = 0.0f;
     }
 }
 
@@ -609,15 +571,6 @@ void GamePlayScene::handleGameEvents() {
         }
 
         if(boardTileMap->isP1StartTile(boardTileMap->getTileIndex(player2->getSpritePos()))) showWinner("Player red wins!");
-    }
-}
-
-void GamePlayScene::update() {
-    try {
-        quadtree.update();
-    }
-    catch (const std::exception& e) {
-        log_error("Exception in updateSprites: " + std::string(e.what()));
     }
 }
 

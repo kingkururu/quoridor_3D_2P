@@ -6,7 +6,8 @@
 
 #include "sprites.hpp"
 
-#include <cmath>
+#include <stdexcept>
+
 
 // sprite class constructor; takes in position, scale, texture 
 Sprite::Sprite(sf::Vector2f position, sf::Vector2f scale, std::weak_ptr<sf::Texture> texture)
@@ -31,131 +32,6 @@ Sprite::Sprite(sf::Vector2f position, sf::Vector2f scale, std::weak_ptr<sf::Text
     catch (const std::exception& e) {
         log_error(e.what());
         visibleState = false;
-    }
-}
-
-float Sprite::getRadius() const {
-    if (!spriteCreated) {
-        log_warning("\tUnable to get sprite's radius because sprite doesn't exist");
-        return 0.0f; 
-    }
-
-    // Get the size of the sprite
-    sf::FloatRect bounds = spriteCreated->getGlobalBounds();
-    
-    // Calculate the width and height of the bounds
-    float width = bounds.width;
-    float height = bounds.height;
-    
-    // Calculate the diagonal length
-    float diagonal = std::sqrt(std::pow(width, 2) + std::pow(height, 2));
-    
-    // Radius is half the diagonal
-    return diagonal / 2.0f;
-}
-
-// background class constructor; takes in position, scale, texture 
-Background::Background(sf::Vector2f position, sf::Vector2f scale, std::weak_ptr<sf::Texture> texture) : Sprite(position, scale, texture) {
-    if (auto tex = texture.lock()) {
-        spriteCreated = std::make_unique<sf::Sprite>(*tex);
-        spriteCreated->setScale(scale);
-        spriteCreated->setPosition(position.x, position.y); 
-
-        // initially position background sprite2 to the right side (off screen)
-        spriteCreated2 = std::make_unique<sf::Sprite>(*tex);
-        spriteCreated2->setScale(scale);
-        spriteCreated2->setPosition(position.x + tex->getSize().x * scale.x, position.y);
-
-        // initially position background sprite2 to the down side (off screen)
-        spriteCreated3 = std::make_unique<sf::Sprite>(*tex);
-        spriteCreated3->setScale(scale);
-        spriteCreated3->setPosition(position.x, position.y + tex->getSize().y * scale.y);
-
-        // initially position background sprite2 to the down side (off screen)
-        spriteCreated4 = std::make_unique<sf::Sprite>(*tex);
-        spriteCreated4->setScale(scale);
-        spriteCreated4->setPosition(position.x, position.y);
-
-        log_info("Background created");    
-    }
-}
- 
-// Updates the background to move in a specified direction; need to fix it later cus the forth sprite doesn't wrap properly 
-void Background::updateBackground(float speed, const sf::FloatRect& viewBounds, float deltaTime,
-                                  SpriteComponents::Direction primaryDirection, SpriteComponents::Direction secondaryDirection) {
-        // Calculate the current movement offset based on speed, deltaTime
-    float offsetX = 0; // horizontal offset
-    float offsetY = 0; // vertical offset
-
-    // Set the offsets based on direction
-    if (primaryDirection == SpriteComponents::Direction::RIGHT) {
-        offsetX = -speed * deltaTime;
-    } else if (primaryDirection == SpriteComponents::Direction::LEFT) {
-        offsetX = speed * deltaTime;
-    } else if (primaryDirection == SpriteComponents::Direction::DOWN) {
-        offsetY = -speed * deltaTime;
-    } else if (primaryDirection == SpriteComponents::Direction::UP) {
-        offsetY = speed * deltaTime;
-    }
-
-    // Calculate offset for secondary direction (if provided)
-    if (secondaryDirection == SpriteComponents::Direction::RIGHT) {
-        offsetX = -speed * deltaTime;
-    } else if (secondaryDirection == SpriteComponents::Direction::LEFT) {
-        offsetX = speed * deltaTime;
-    } else if (secondaryDirection == SpriteComponents::Direction::DOWN) {
-        offsetY = -speed * deltaTime;
-    } else if (secondaryDirection == SpriteComponents::Direction::UP) {
-        offsetY = speed * deltaTime;
-    }
-
-    // Move all background sprites by the calculated offsets
-    spriteCreated->move(offsetX, offsetY);
-    spriteCreated2->move(offsetX, offsetY);
-    spriteCreated3->move(offsetX, offsetY);
-
-    float width = spriteCreated->getGlobalBounds().width; 
-    float height = spriteCreated->getGlobalBounds().height; 
-    sf::Vector2f position1 = spriteCreated->getPosition(); 
-    sf::Vector2f position2 = spriteCreated2->getPosition(); 
-    sf::Vector2f position3 = spriteCreated3->getPosition(); 
-    
-    // horizontal wrapping
-    if (position1.x + width < viewBounds.left) spriteCreated->setPosition(position2.x + width, position1.y);
-    if (position2.x + width < viewBounds.left) spriteCreated2->setPosition(position1.x + width, position2.y);
-    if (position1.x > viewBounds.left + viewBounds.width) spriteCreated->setPosition(position2.x - width, position1.y);
-    if (position2.x > viewBounds.left + viewBounds.width) spriteCreated2->setPosition(position1.x - width, position2.y);
-
-    // vertical wrapping 
-    if (position1.y + height < viewBounds.top) spriteCreated->setPosition(position1.x, position3.y + height);
-    if (position3.y + height < viewBounds.top) spriteCreated3->setPosition(position3.x, position1.y + height);
-    if (position1.y > viewBounds.top + viewBounds.height) spriteCreated->setPosition(position1.x, position3.y - height);
-    if (position3.y > viewBounds.top + viewBounds.height) spriteCreated3->setPosition(position3.x, position1.y - height);
-}
-
-sf::FloatRect Background::getViewBounds(sf::Sprite& spriteNum) const {
-    return {
-        spriteNum.getGlobalBounds().left,
-        spriteNum.getGlobalBounds().top,
-        spriteNum.getGlobalBounds().width,
-        spriteNum.getGlobalBounds().height
-    }; 
-}
-
-void Background::draw(sf::RenderTarget& target, sf::RenderStates states) const {
-    if (visibleState) {
-        if (spriteCreated) {
-            target.draw(*spriteCreated, states);
-        }
-        if (spriteCreated2) {
-            target.draw(*spriteCreated2, states);
-        }
-        if (spriteCreated3) {
-            target.draw(*spriteCreated3, states);
-        }
-        // if (spriteCreated4) {
-        //     target.draw(*spriteCreated4, states);
-        // }
     }
 }
 
@@ -191,40 +67,6 @@ void Animated::changeAnimation(float deltaTime) {
     }
 }
 
-float Animated::getRadius() const {
-    if (!spriteCreated) {
-        log_warning("\tUnable to get sprite's radius because sprite doesn't exist");
-        return 0.0f;
-    }
-    sf::IntRect rect = getRects();  // Retrieve the sf::IntRect for the sprite
-    
-    // Calculate the width and height of the rect
-    float width = static_cast<float>(rect.width);
-    float height = static_cast<float>(rect.height);
-    
-    // Calculate the diagonal length
-    float diagonal = std::sqrt(std::pow(width, 2) + std::pow(height, 2));
-    
-    // Radius is half the diagonal
-    return diagonal / 2.0f;
-}
-
-void Sprite::updateVisibility() {
-    try {
-        if (position.y > Constants::WORLD_HEIGHT + Constants::SPRITE_OUT_OF_BOUNDS_OFFSET ||
-            position.x > Constants::WORLD_WIDTH + Constants::SPRITE_OUT_OF_BOUNDS_OFFSET ||
-            position.y < 0 - Constants::SPRITE_OUT_OF_BOUNDS_OFFSET ||
-            position.x < 0 - Constants::SPRITE_OUT_OF_BOUNDS_OFFSET) {
-            setVisibleState(false);
-            log_info("Sprite moved out of bounds and is no longer visible.");
-        }
-        log_info("Sprite position updated to (" + std::to_string(position.x) + ", " + std::to_string(position.y) + ")");
-    }
-    catch (const std::exception& e) {
-        log_error("Error in updating position: " + std::string(e.what()));
-    }
-}
-
 sf::IntRect Animated::getRects() const {
     try {
         if (animationRects.empty()) {
@@ -237,52 +79,4 @@ sf::IntRect Animated::getRects() const {
         log_error("Error in getRects: " + std::string(e.what()));
         throw;
     }
-}
-
-// returns bitmask for a sprite 
-std::shared_ptr<sf::Uint8[]> Animated::getBitmask(size_t index) const {
-    try {
-        if (index >= bitMask.size()) {
-            throw std::out_of_range("Index out of range.");
-        }
-        // log_info("Returning bitmask for index " + std::to_string(index));
-        return bitMask[index].lock();
-    } 
-    catch (const std::exception& e) {
-        log_error("Error in getBitmask: " + std::string(e.what()) + " | Requested index: " + std::to_string(index));
-        throw;
-    }
-}
-
-// specialized player position update method 
-void Player::updatePlayer(sf::Vector2f newPos) {
-    changePosition(newPos); 
-    updatePos();
-    log_info("Player position updated to (" + std::to_string(newPos.x) + ", " + std::to_string(newPos.y) + ")");
-}
-
-void Player::changeAnimation(float deltaTime) {
-    try {
-        if (animChangeState) {
-            elapsedTime += deltaTime;
-
-            // Change animation only if elapsed time exceeds threshold
-            if (elapsedTime > Constants::ANIMATION_CHANGE_TIME) {
-                if (turningLeft) currentIndex = 6 + (currentIndex - 6 + 1) % 6; // Range 6 to 11
-                else currentIndex = (currentIndex + 1) % 6; // Range 0 to 5
-
-                setRects(currentIndex);
-                elapsedTime = 0.0f;
-            }
-        }
-    } catch (const std::exception& e) {
-        log_error("Error in changing animation: " + std::string(e.what()) + " | Current Index: " + std::to_string(currentIndex));
-    }
-}
-
-void Player::setHeadingAngle(float headingAngle){
-    this->headingAngle = headingAngle;
-    float angleRad = headingAngle * (3.14159f / 180.f);
-    directionVector.x = std::cos(angleRad);
-    directionVector.y = std::sin(angleRad);
 }

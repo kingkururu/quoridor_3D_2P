@@ -53,7 +53,6 @@ The game uses **Berkeley sockets** (BSD/POSIX sockets) over TCP, port 8080:
 │       ├── core/              # Game loop and state management
 │       ├── physics/           # Physics and collision detection
 │       ├── camera/            # SFML window and view management
-│       ├── utils/             # Utility functions
 │       ├── rules/             # Board layout and Quoridor rules (no SFML)
 │       └── scenes/            # Scene management
 │

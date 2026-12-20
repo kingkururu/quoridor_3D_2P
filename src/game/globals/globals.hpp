@@ -16,52 +16,30 @@
 #include "log.hpp"
 
 namespace SpriteComponents {
-    enum Direction { NONE, LEFT, RIGHT, UP, DOWN }; // for background movement only
-
-    Direction toDirection(const std::string& direction); // convert string from yaml to Direction
     sf::Color toSfColor(const std::string& color); // convert string from yaml to sf::Color
 }
 
 namespace Constants { // not actually "constants" in terms of being fixed, but should never be altered after being read from the config.yaml file
     extern void initialize();
 
-    // make random positions each time
-    extern sf::Vector2f makeRandomPosition(); 
-
     // load textures, fonts, music, and sound
-    std::shared_ptr<sf::Uint8[]> createBitmask( const std::shared_ptr<sf::Texture>& texture, const sf::IntRect& rect, const float transparency = 0.0f);
-    std::shared_ptr<sf::Uint8[]> createBitmaskForBottom( const std::shared_ptr<sf::Texture>& texture, const sf::IntRect& rect, const float transparency = 0.0f, int rows = 1);
-
-    extern void printBitmaskDebug(const std::shared_ptr<sf::Uint8[]>& bitmask, unsigned int width, unsigned int height); // make visible globally for debugging purposes
     void loadAssets(); 
     void readFromYaml(const std::filesystem::path configFile); 
-    void makeRectsAndBitmasks(); 
+    void makeRects(); 
 
     // Game display settings
-    inline float WORLD_SCALE;
     inline unsigned short WORLD_WIDTH;
     inline unsigned short WORLD_HEIGHT;
     inline unsigned short FRAME_LIMIT;
     inline std::string GAME_TITLE;
-    inline sf::Vector2f VIEW_INITIAL_CENTER;
     inline float VIEW_SIZE_X;
     inline float VIEW_SIZE_Y;
-    inline sf::FloatRect VIEW_RECT;
     inline unsigned short FOV;
     inline size_t RAYS_NUM;
     inline sf::Color WALL_COLOR;
 
-    // Score settings
-    inline unsigned short INITIAL_SCORE;
-
     // Animation settings
     inline float ANIMATION_CHANGE_TIME;
-    inline short PASSTHROUGH_OFFSET;
-
-    // Sprite and text settings
-    inline unsigned short SPRITE_OUT_OF_BOUNDS_OFFSET;
-    inline unsigned short SPRITE_OUT_OF_BOUNDS_ADJUSTMENT;
-    inline unsigned short PLAYER_Y_POS_BOUNDS_RUN;
    
     ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
     /////////////////////////////////////////////////// Lobby Scene ///////////////////////////////////////////////////////////
@@ -94,24 +72,20 @@ namespace Constants { // not actually "constants" in terms of being fixed, but s
     inline std::filesystem::path SPRITE1_PATH;
     inline sf::Vector2f SPRITE1_POSITION;
     inline sf::Vector2f SPRITE1_SCALE;
-    inline sf::Vector2f SPRITE1_JUMP_ACCELERATION;
     inline float SPRITE1_SPEED;
     inline sf::Vector2f SPRITE1_ACCELERATION;
     inline std::shared_ptr<sf::Texture> SPRITE1_TEXTURE = std::make_shared<sf::Texture>();
     inline std::vector<sf::IntRect> SPRITE1_ANIMATIONRECTS;
-    inline std::vector<std::shared_ptr<sf::Uint8[]>> SPRITE1_BITMASK;
 
     inline short SPRITE2_INDEXMAX;
     inline short SPRITE2_ANIMATIONROWS;  
     inline std::filesystem::path SPRITE2_PATH;
     inline sf::Vector2f SPRITE2_POSITION;
     inline sf::Vector2f SPRITE2_SCALE;
-    inline sf::Vector2f SPRITE2_JUMP_ACCELERATION;
     inline float SPRITE2_SPEED;
     inline sf::Vector2f SPRITE2_ACCELERATION;
     inline std::shared_ptr<sf::Texture> SPRITE2_TEXTURE = std::make_shared<sf::Texture>();
     inline std::vector<sf::IntRect> SPRITE2_ANIMATIONRECTS;
-    inline std::vector<std::shared_ptr<sf::Uint8[]>> SPRITE2_BITMASK;
 
     // in lobby scene for 1 computer
     inline short BUTTON1_INDEXMAX;
@@ -121,12 +95,10 @@ namespace Constants { // not actually "constants" in terms of being fixed, but s
     inline sf::Vector2f BUTTON1_SCALE;
     inline std::shared_ptr<sf::Texture> BUTTON1_TEXTURE = std::make_shared<sf::Texture>();
     inline std::vector<sf::IntRect> BUTTON1_ANIMATIONRECTS;
-    inline std::vector<std::shared_ptr<sf::Uint8[]>> BUTTON1_BITMASK;
 
     inline sf::Vector2f BUTTON2_POSITION;
     inline std::filesystem::path BUTTON2_PATH;
     inline std::shared_ptr<sf::Texture> BUTTON2_TEXTURE = std::make_shared<sf::Texture>();
-    inline std::vector<std::shared_ptr<sf::Uint8[]>> BUTTON2_BITMASK;
 
     // in lobby2 scene for host button
     inline short BUTTON3_INDEXMAX;
@@ -136,12 +108,6 @@ namespace Constants { // not actually "constants" in terms of being fixed, but s
     inline sf::Vector2f BUTTON3_SCALE;
     inline std::shared_ptr<sf::Texture> BUTTON3_TEXTURE = std::make_shared<sf::Texture>();
     inline std::vector<sf::IntRect> BUTTON3_ANIMATIONRECTS;
-    inline std::vector<std::shared_ptr<sf::Uint8[]>> BUTTON3_BITMASK;
-
-    inline std::filesystem::path BUTTON4_PATH;
-    inline std::shared_ptr<sf::Texture> BUTTON4_TEXTURE = std::make_shared<sf::Texture>();
-    inline std::vector<std::shared_ptr<sf::Uint8[]>> BUTTON4_BITMASK;
-    inline sf::Vector2f BUTTON4_POSITION;
 
     // pawn paths and settings
     inline std::filesystem::path PAWN1_PATH;
@@ -202,7 +168,6 @@ namespace Constants { // not actually "constants" in terms of being fixed, but s
     inline sf::Vector2f BOARDTILES_SCALE;
     inline std::shared_ptr<sf::Texture> BOARDTILES_TEXTURE = std::make_shared<sf::Texture>();
     inline std::array<sf::IntRect, 11> BOARDTILES_RECTS; 
-    inline std::array<std::shared_ptr<sf::Uint8[]>, 11> BOARDTILES_BITMASK; 
     inline size_t BOARDTILES_ROW;
     inline size_t BOARDTILES_COL;
 
@@ -239,7 +204,6 @@ namespace Constants { // not actually "constants" in terms of being fixed, but s
     inline float BACKGROUNDMUSIC_VOLUME;
     inline std::unique_ptr<sf::Music> BACKGROUNDMUSIC_MUSIC = std::make_unique<sf::Music>(); 
     inline bool BACKGROUNDMUSIC_LOOP;
-    inline float BACKGROUNDMUSIC_ENDINGVOLUME;
 
     // Sound settings
     inline std::filesystem::path BUTTONCLICKSOUND_PATH;
@@ -259,33 +223,12 @@ namespace FlagSystem {
         bool aPressed = false;
         bool sPressed = false;
         bool dPressed = false;
-        bool bPressed = false;
-        bool mPressed = false;
 
-        bool leftPressed = false;
-        bool rightPressed = false;
-        bool downPressed = false;
-        bool upPressed = false;
-
-        bool spacePressed = false;
         bool mouseClicked = false;
 
         // resets every flag (called at the start of each frame)
         void resetFlags() {
-            gameEnd = wPressed = aPressed = sPressed = dPressed = bPressed = mPressed =
-                leftPressed = rightPressed = downPressed = upPressed =
-                spacePressed = mouseClicked = false;
-        }
-    };
-
-    struct SceneEvents {
-        bool sceneEnd = false;
-        bool sceneStart = false;
-
-        void resetFlags() {
-            sceneEnd = false;
-            sceneStart = false;
-            log_info("Reset sceneEvents flags");
+            gameEnd = wPressed = aPressed = sPressed = dPressed = mouseClicked = false;
         }
     };
 
@@ -319,8 +262,6 @@ namespace FlagSystem {
         bool sceneEnd = false;
         bool sceneStart = false;
 
-        bool begin = false;
-
         bool playerBlueTurn = false;
         bool playerRedTurn = true; // red moves first
 
@@ -330,7 +271,6 @@ namespace FlagSystem {
         void resetFlags() {
             sceneEnd = false;
             sceneStart = false;
-            begin = false;
             playerBlueTurn = false;
             playerRedTurn = true;
             stickPlaced = false;
@@ -347,7 +287,6 @@ struct GameContext {
     sf::Clock clock;
     float globalTime {};
     float deltaTime {};
-    float spacePressedElapsedTime {};
 
     // the three side-by-side views of the game scene
     sf::View leftView;
@@ -355,13 +294,8 @@ struct GameContext {
     sf::View rightView;
 
     // mouse, in the coordinates of each view
-    sf::Vector2i leftViewMouseClickedPosition_i {};
-    sf::Vector2f leftViewMouseClickedPosition_f {};
-    sf::Vector2i middleViewMouseClickedPosition_i {};
     sf::Vector2f middleViewMouseClickedPosition_f {};
     sf::Vector2f middleViewMouseCurrentPosition_f {};
-    sf::Vector2i middleViewMouseCurrentPosition_i {};
-    sf::Vector2i worldMouseClickedPosition_i {};
     sf::Vector2f worldMouseClickedPosition_f {};
 
     // lobby text input and networking
@@ -375,8 +309,4 @@ struct GameContext {
     FlagSystem::LobbyEvents lobbyEvents;
     FlagSystem::Lobby2Events lobby2Events;
     FlagSystem::GameSceneEvents1 gameScene1Flags;
-
-    sf::FloatRect getMiddleViewBounds() const {
-        return { middleView.getCenter() - middleView.getSize() / 2.0f, middleView.getSize() };
-    }
 };

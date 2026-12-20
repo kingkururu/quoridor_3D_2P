@@ -1,6 +1,5 @@
 # Game display settings
 world:
-  scale: 1.0
   width: 1350 # entire window size
   height: 450 # entire window size
   frame_limit: 60 # fps
@@ -8,27 +7,13 @@ world:
   view:
     size_x: 450.0 # pixels. also the each of the screen size 
     size_y: 450.0 # pixels. also the each of the screen size  
-    initial_center:
-      x: 0.0 # pixels, absoloute from window
-      y: 0.0 # pixels, absoloute from window
   FOV: 60 # degrees
   rays_num: 200 # number of rays
   wall_color: "CUSTOMCOLOR_BROWN"
   
-# Game score settings
-score:
-  initial: 0
-
 # General animation settings
 animation:
   change_time: 0.1 # seconds
-  passthrough_offset: 65 # pixels
-
-# General sprite and text settings
-sprite:
-  out_of_bounds_offset: 20 # pixels 
-  out_of_bounds_adjustment: 30 # pixels 
-  player_y_pos_bounds_run: 440  # SCREEN_HEIGHT - SPRITE_OUT_OF_BOUNDS_ADJUSTMENT
 
 lobby:
   text:
@@ -60,9 +45,6 @@ sprites:
     acceleration:
       x: 1.0 # for 2d space
       y: 1.0 # for 2d space
-    jump_acceleration: 
-      x: 1.0 # for 2d space
-      y: 0.2 # for 2d space 
     index_max: 1 # number of total images for animation 
     animation_rows: 1 # number of rows for animation 
     path: "assets/sprites/png/1.png"
@@ -77,9 +59,6 @@ sprites:
     acceleration:
       x: 1.0 # for 2d space
       y: 1.0 # for 2d space
-    jump_acceleration: 
-      x: 1.0 # for 2d space
-      y: 0.2 # for 2d space 
     index_max: 1 # number of total images for animation 
     animation_rows: 1 # number of rows for animation 
     path: "assets/sprites/png/2.png"
@@ -114,11 +93,6 @@ sprites:
     scale:
       x: 1.0
       y: 1.0
-  button4:
-    path: "assets/sprites/png/button4.png"
-    position:
-      x: 300.0 # pixels 
-      y: 200.0 # pixels 
   pawn_1: # 
     path: "assets/sprites/png/pawnBlue.png"
     position:
@@ -239,7 +213,6 @@ music:
   background_music:
     path: "assets/sound/mp3/music1.mp3"
     volume: 80.0 # percent
-    ending_volume: 20.0 # percent
     loop: true
 
 # Sound settings
