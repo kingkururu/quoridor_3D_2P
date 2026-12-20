@@ -11,7 +11,7 @@
 #include <stdexcept>
 #include <iostream>
 
-#include "../../test-logging/log.hpp"
+#include "log.hpp"
 
 
 class SoundClass{
@@ -21,7 +21,7 @@ public:
     const sf::Sound& returnSound() const { return *sound; }
     ~SoundClass() = default; 
     void setVolume(float volume);
-    float const getVolume() const { return volume; } 
+    float getVolume() const { return volume; } 
 
 protected:
     std::weak_ptr<sf::SoundBuffer> soundBuffer;
@@ -34,7 +34,7 @@ public:
     MusicClass(std::unique_ptr<sf::Music> musicLoad, float volume);
     sf::Music& returnMusic() { return *music; }
     void setVolume(float volume); 
-    float const getVolume() { return volume; } 
+    float getVolume() const { return volume; }
 
 private:
     std::unique_ptr<sf::Music> music;

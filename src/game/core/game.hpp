@@ -1,50 +1,59 @@
 #pragma once
 
-#include <iostream>
-#include <stdexcept>
+#include <memory>
+#include <string>
 #include <SFML/Graphics.hpp>
-#include "../scenes/scenes.hpp"
+
+#include "globals.hpp"
+#include "scenes.hpp"
 #include "network.hpp"
 
 class GameManager {
 public:
     GameManager();
     ~GameManager();
-    
+
     void loadScenes();
     void runGame();
     void runScenesFlags();
     void resetFlags();
 
 private:
+    static constexpr int NETWORK_PORT = 8080;
+
     void countTime();
     void handleEventInput();
-    GameWindow mainWindow;
-    std::unique_ptr<gamePlayScene> gameScene;
-    std::unique_ptr<lobbyScene> introScene; // lobby
-    std::unique_ptr<lobby2Scene> introScene2; 
+    void handleKey(sf::Keyboard::Key key, bool isPressed);
+    void handleMouseClick();
+    void updateMouseClickPositions(sf::Vector2f worldPos);
 
-    #if RUN_NETWORK
+    GameWindow mainWindow;
+    GameContext ctx; // declared before the scenes, which keep a reference to it
+    std::unique_ptr<GamePlayScene> gameScene;
+    std::unique_ptr<LobbyScene> introScene; // lobby
+    std::unique_ptr<Lobby2Scene> introScene2;
+
+    // networking. Without a connection the game is played on one computer.
     NetworkManager net;
-    bool isNetworkEnabled;
-    NetworkRole networkRole;
-    float lastSyncTime;
-    float syncInterval;
-    std::string authorizedInputText;
-    bool gameSceneTurnInitialized = false; 
+    bool isNetworkEnabled = false;
+    NetworkRole networkRole = NetworkRole::NONE;
+    float lastSyncTime = 0.0f;
+    float syncInterval = 0.0f;
+    bool hostPlaysRed = true; // the host plays the player who moves first
 
     struct GameState {
-        float globalTime;
+        float globalTime {};
         sf::Vector2f worldMousePos;
         sf::Vector2f middleViewMousePos;
         sf::Vector2f middleViewMousePosCurr;
         std::string inputText;
-        std::vector<bool> flagStates;  // Store flag states for synchronization
-        std::vector<sf::Vector2f> playerPositions;
     };
-    GameState currentGameState;
-    
+
     bool isHost() const { return networkRole == NetworkRole::HOST; }
+    // true if this computer may play now: always offline, only on our turn online
+    bool isMyTurn() const { return !isNetworkEnabled || (isHost() ? ctx.hostTurn : ctx.clientTurn); }
+    void updateTurnOwnership();
+
     void syncGameState();
     void applyRemoteGameState(const GameState& remoteState);
     std::string serializeGameState(const GameState& state);
@@ -53,10 +62,5 @@ private:
     void startClient();
     void handleNetworkMessages();
     void processNetworkMessage(const NetworkMessage& msg);
-    void sendPlayerInput(const std::string& input);
     void sendNetworkMessage(const std::string& type, const std::string& data);
-    void sendGameState();
-    void handleSceneSync();
-    void syncTextState() { if (isHost() && isNetworkEnabled && net.isNetworkConnected()) sendNetworkMessage("TEXT_STATE_SYNC", MetaComponents::inputText); }
-    #endif
 };

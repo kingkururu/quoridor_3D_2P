@@ -1,14 +1,18 @@
 #include "scenes.hpp"
 
+#include <algorithm>
+#include <cmath>
+#include <limits>
+
 //////////////////////////////////////////////////////////////////////////////////////////////
 //////////////////////////////////////////////////////////////////////////////////////////////
-// Base scene functions  
+// Base scene functions
 //////////////////////////////////////////////////////////////////////////////////////////////
 //////////////////////////////////////////////////////////////////////////////////////////////
 
 void Scene::runScene() {
-    if (FlagSystem::flagEvents.gameEnd) return; // Early exit if game ended
-    
+    if (ctx.flagEvents.gameEnd) return; // Early exit if game ended
+
     setTime();
 
     handleInput();
@@ -23,40 +27,32 @@ void Scene::runScene() {
 
 void Scene::draw(){
     window.clear(sf::Color::Black);
-    window.display(); 
+    window.display();
  }
 
 void Scene::moveViewPortWASD(){
-    // move view port 
-    if(FlagSystem::flagEvents.aPressed){
-        MetaComponents::middleView.move(sf::Vector2f(-10, 0)); 
-    }
-    if(FlagSystem::flagEvents.dPressed){
-        MetaComponents::middleView.move(sf::Vector2f(10, 0)); 
-    }
-    if(FlagSystem::flagEvents.sPressed){
-        MetaComponents::middleView.move(sf::Vector2f(0, 10)); 
-    }
-    if(FlagSystem::flagEvents.wPressed){
-        MetaComponents::middleView.move(sf::Vector2f(0, -10)); 
-    }
+    // move view port
+    if(ctx.flagEvents.aPressed) ctx.middleView.move(sf::Vector2f(-10, 0));
+    if(ctx.flagEvents.dPressed) ctx.middleView.move(sf::Vector2f(10, 0));
+    if(ctx.flagEvents.sPressed) ctx.middleView.move(sf::Vector2f(0, 10));
+    if(ctx.flagEvents.wPressed) ctx.middleView.move(sf::Vector2f(0, -10));
 }
 
-// Resets everything for scene to start again. The position, moveState, flagEvents, etc are all reset 
+// Resets everything for scene to start again. The position, moveState, flagEvents, etc are all reset
 void Scene::restartScene() {
-    sceneEvents.resetFlags(); 
+    sceneEvents.resetFlags();
 }
 
 //////////////////////////////////////////////////////////////////////////////////////////////
 //////////////////////////////////////////////////////////////////////////////////////////////
-// Lobby Scene down below 
+// Lobby Scene down below
 //////////////////////////////////////////////////////////////////////////////////////////////
 //////////////////////////////////////////////////////////////////////////////////////////////
 
-lobbyScene::lobbyScene(sf::RenderWindow& gameWindow) : Scene(gameWindow) { log_info("lobby scene made"); }
+LobbyScene::LobbyScene(sf::RenderWindow& gameWindow, GameContext& context) : Scene(gameWindow, context) { log_info("lobby scene made"); }
 
-void lobbyScene::createAssets(){
-    background = std::make_unique<Sprite>(Constants::BACKGROUNDBIG_POSITION, Constants::BACKGROUNDBIG_SCALE, Constants::BACKGROUND1_TEXTURE); 
+void LobbyScene::createAssets(){
+    background = std::make_unique<Sprite>(Constants::BACKGROUNDBIG_POSITION, Constants::BACKGROUNDBIG_SCALE, Constants::BACKGROUND1_TEXTURE);
     titleText = std::make_unique<TextClass>(Constants::LOBBYTEXT_POSITION, Constants::LOBBYTEXT_SIZE, Constants::LOBBYTEXT_COLOR, Constants::LOBBYTEXT_FONT, Constants::LOBBYTEXT_MESSAGE);
     hostCodeText = std::make_unique<TextClass>(Constants::HOSTCODETEXT_POSITION, Constants::HOSTCODETEXT_SIZE, Constants::HOSTCODETEXT_COLOR, Constants::LOBBYTEXT_FONT, Constants::HOSTCODETEXT_MESSAGE);
 
@@ -69,39 +65,31 @@ void lobbyScene::createAssets(){
     log_info("created assets in lobby scene");
 }
 
-void lobbyScene::setTime() {
-   
-}
+void LobbyScene::handleGameEvents() {
+    if(physics::collisionHelper(button, ctx.worldMouseClickedPosition_f)) {
+        ctx.lobbyEvents.sceneEnd = true;
+        ctx.lobbyEvents.sceneStart = false;
 
-void lobbyScene::handleInput() {
-   
-}
+        ctx.gameScene1Flags.sceneStart = true;
 
-void lobbyScene::handleGameEvents() {
-    if(physics::collisionHelper(button, MetaComponents::worldMouseClickedPosition_f)) {
-        FlagSystem::lobbyEvents.sceneEnd = true;
-        FlagSystem::lobbyEvents.sceneStart = false;
-
-        FlagSystem::gameScene1Flags.sceneStart = true;
-
-        FlagSystem::flagEvents.mouseClicked = false;
+        ctx.flagEvents.mouseClicked = false;
     }
-    if(physics::collisionHelper(button2, MetaComponents::worldMouseClickedPosition_f)) {
-        FlagSystem::lobbyEvents.sceneEnd = true;
-        FlagSystem::lobbyEvents.sceneStart = false;
+    if(physics::collisionHelper(button2, ctx.worldMouseClickedPosition_f)) {
+        ctx.lobbyEvents.sceneEnd = true;
+        ctx.lobbyEvents.sceneStart = false;
 
-        FlagSystem::lobby2Events.sceneStart = true;
+        ctx.lobby2Events.sceneStart = true;
 
-        FlagSystem::flagEvents.mouseClicked = false;
+        ctx.flagEvents.mouseClicked = false;
     }
 }
 
-void lobbyScene::update() {
-    button->changeAnimation();
-    button2->changeAnimation();    
+void LobbyScene::update() {
+    button->changeAnimation(ctx.deltaTime);
+    button2->changeAnimation(ctx.deltaTime);
 }
 
-void lobbyScene::draw() {
+void LobbyScene::draw() {
     window.clear(sf::Color::White);
 
     drawVisibleObject(background);
@@ -115,14 +103,14 @@ void lobbyScene::draw() {
 
 //////////////////////////////////////////////////////////////////////////////////////////////
 //////////////////////////////////////////////////////////////////////////////////////////////
-// Lobby2 Scene down below 
+// Lobby2 Scene down below
 //////////////////////////////////////////////////////////////////////////////////////////////
 //////////////////////////////////////////////////////////////////////////////////////////////
 
-lobby2Scene::lobby2Scene(sf::RenderWindow& gameWindow) : Scene(gameWindow) { log_info("lobby2 scene made"); }
+Lobby2Scene::Lobby2Scene(sf::RenderWindow& gameWindow, GameContext& context) : Scene(gameWindow, context) { log_info("lobby2 scene made"); }
 
-void lobby2Scene::createAssets(){
-    background = std::make_unique<Sprite>(Constants::BACKGROUNDBIG_POSITION, Constants::BACKGROUNDBIG_SCALE, Constants::BACKGROUND2_TEXTURE); 
+void Lobby2Scene::createAssets(){
+    background = std::make_unique<Sprite>(Constants::BACKGROUNDBIG_POSITION, Constants::BACKGROUNDBIG_SCALE, Constants::BACKGROUND2_TEXTURE);
 
     joinCodeText = std::make_unique<TextClass>(Constants::HOSTCODETEXT_POSITION, Constants::HOSTCODETEXT_SIZE, Constants::HOSTCODETEXT_COLOR, Constants::LOBBYTEXT_FONT, Constants::HOSTCODETEXT_MESSAGE);
     hostIPText = std::make_unique<TextClass>(Constants::HOSTIPTEXT_POSITION, Constants::HOSTIPTEXT_SIZE, Constants::HOSTIPTEXT_COLOR, Constants::LOBBYTEXT_FONT, "");
@@ -130,44 +118,39 @@ void lobby2Scene::createAssets(){
     hostButton = std::make_unique<Button>(Constants::BUTTON3_POSITION, Constants::BUTTON3_SCALE, Constants::BUTTON3_TEXTURE, Constants::BUTTON3_ANIMATIONRECTS, Constants::BUTTON3_INDEXMAX, utils::convertToWeakPtrVector(Constants::BUTTON3_BITMASK));
     hostButton->setRects(0); // set to first rect
 
-    log_info("created assets in lobby scene");
+    log_info("created assets in lobby2 scene");
 }
 
-void lobby2Scene::setTime() {
-   
-}
-
-void lobby2Scene::handleInput() {
+void Lobby2Scene::handleInput() {
     if(joinCodeText) {
-        if(MetaComponents::inputText != "") joinCodeText->updateText( "Type Host IP:\n" + MetaComponents::inputText);// update host code text with the current host code
-        else joinCodeText->updateText(Constants::HOSTCODETEXT_MESSAGE );
+        // show the IP typed so far
+        if(!ctx.inputText.empty()) joinCodeText->updateText("Host IP + Enter:\n" + ctx.inputText);
+        else joinCodeText->updateText(Constants::HOSTCODETEXT_MESSAGE);
     }
 }
 
-void lobby2Scene::handleGameEvents() {
-    if(physics::collisionHelper(hostButton, MetaComponents::worldMouseClickedPosition_f)) {
-        FlagSystem::lobby2Events.sceneEnd = true;
-        FlagSystem::lobby2Events.sceneStart = false;
-        FlagSystem::lobby2Events.hostButtonClicked = true;
-        FlagSystem::gameScene1Flags.sceneStart = true;
+void Lobby2Scene::handleGameEvents() {
+    if(physics::collisionHelper(hostButton, ctx.worldMouseClickedPosition_f)) {
+        ctx.lobby2Events.sceneEnd = true;
+        ctx.lobby2Events.sceneStart = false;
+        ctx.lobby2Events.hostButtonClicked = true;
+        ctx.gameScene1Flags.sceneStart = true;
 
-        FlagSystem::flagEvents.mouseClicked = false;
+        ctx.flagEvents.mouseClicked = false;
     }
 }
 
-void lobby2Scene::update() {
-    if(hostIPText) hostIPText->updateText("Local IP:" + MetaComponents::hostIP);
-    if(hostButton) hostButton->changeAnimation();
-    if(joinButton) joinButton->changeAnimation();
+void Lobby2Scene::update() {
+    if(hostIPText) hostIPText->updateText("Local IP:" + ctx.hostIP);
+    if(hostButton) hostButton->changeAnimation(ctx.deltaTime);
 }
 
-void lobby2Scene::draw() {
+void Lobby2Scene::draw() {
     window.clear(sf::Color::White);
     drawVisibleObject(background);
 
     drawVisibleObject(hostButton);
     drawVisibleObject(hostIPText);
-    //drawVisibleObject(joinButton);
     drawVisibleObject(joinCodeText);
 
     window.display();
@@ -175,34 +158,34 @@ void lobby2Scene::draw() {
 
 //////////////////////////////////////////////////////////////////////////////////////////////
 //////////////////////////////////////////////////////////////////////////////////////////////
-// Game Scene #1 down below 
+// Game Scene #1 down below
 //////////////////////////////////////////////////////////////////////////////////////////////
 //////////////////////////////////////////////////////////////////////////////////////////////
 
-gamePlayScene::gamePlayScene(sf::RenderWindow& gameWindow) : Scene(gameWindow) {
-    MetaComponents::leftView.setSize(Constants::VIEW_SIZE_X, Constants::VIEW_SIZE_Y);
-    MetaComponents::leftView.setCenter(Constants::VIEW_SIZE_X / 2, Constants::VIEW_SIZE_Y / 2);
-    MetaComponents::leftView.setViewport(sf::FloatRect(0.0f, 0.0f, 0.333f, 1.0f));
+GamePlayScene::GamePlayScene(sf::RenderWindow& gameWindow, GameContext& context) : Scene(gameWindow, context) {
+    ctx.leftView.setSize(Constants::VIEW_SIZE_X, Constants::VIEW_SIZE_Y);
+    ctx.leftView.setCenter(Constants::VIEW_SIZE_X / 2, Constants::VIEW_SIZE_Y / 2);
+    ctx.leftView.setViewport(sf::FloatRect(0.0f, 0.0f, 0.333f, 1.0f));
 
-    MetaComponents::middleView.setSize(Constants::VIEW_SIZE_X, Constants::VIEW_SIZE_Y);
-    MetaComponents::middleView.setCenter(Constants::VIEW_SIZE_X / 2, Constants::VIEW_SIZE_Y / 2);
-    MetaComponents::middleView.setViewport(sf::FloatRect(0.333f, 0.0f, 0.333f, 1.0f));
+    ctx.middleView.setSize(Constants::VIEW_SIZE_X, Constants::VIEW_SIZE_Y);
+    ctx.middleView.setCenter(Constants::VIEW_SIZE_X / 2, Constants::VIEW_SIZE_Y / 2);
+    ctx.middleView.setViewport(sf::FloatRect(0.333f, 0.0f, 0.333f, 1.0f));
 
-    MetaComponents::rightView.setSize(Constants::VIEW_SIZE_X, Constants::VIEW_SIZE_Y);
-    MetaComponents::rightView.setCenter(Constants::VIEW_SIZE_X / 2, Constants::VIEW_SIZE_Y / 2);
-    MetaComponents::rightView.setViewport(sf::FloatRect(0.667f, 0.0f, 0.333f, 1.0f));
+    ctx.rightView.setSize(Constants::VIEW_SIZE_X, Constants::VIEW_SIZE_Y);
+    ctx.rightView.setCenter(Constants::VIEW_SIZE_X / 2, Constants::VIEW_SIZE_Y / 2);
+    ctx.rightView.setViewport(sf::FloatRect(0.667f, 0.0f, 0.333f, 1.0f));
 
-    log_info("gameplay scene made"); 
+    log_info("gameplay scene made");
 }
 
-// Gets called once before the main game loop 
-void gamePlayScene::createAssets() {
+// Gets called once before the main game loop
+void GamePlayScene::createAssets() {
     try {
-        globalTimer.Reset();  
-        
-        player = std::make_unique<Player>(Constants::SPRITE1_POSITION, Constants::SPRITE1_SCALE, Constants::SPRITE1_TEXTURE, Constants::SPRITE1_SPEED, Constants::SPRITE1_ACCELERATION, 
+        globalTimer.Reset();
+
+        player = std::make_unique<Player>(Constants::SPRITE1_POSITION, Constants::SPRITE1_SCALE, Constants::SPRITE1_TEXTURE, Constants::SPRITE1_SPEED, Constants::SPRITE1_ACCELERATION,
                                           Constants::SPRITE1_ANIMATIONRECTS, Constants::SPRITE1_INDEXMAX, utils::convertToWeakPtrVector(Constants::SPRITE1_BITMASK));
-        player2 = std::make_unique<Player>(Constants::SPRITE2_POSITION, Constants::SPRITE2_SCALE, Constants::SPRITE2_TEXTURE, Constants::SPRITE2_SPEED, Constants::SPRITE2_ACCELERATION, 
+        player2 = std::make_unique<Player>(Constants::SPRITE2_POSITION, Constants::SPRITE2_SCALE, Constants::SPRITE2_TEXTURE, Constants::SPRITE2_SPEED, Constants::SPRITE2_ACCELERATION,
                                           Constants::SPRITE2_ANIMATIONRECTS, Constants::SPRITE2_INDEXMAX, utils::convertToWeakPtrVector(Constants::SPRITE2_BITMASK));
         player2->returnSpritesShape().rotate(180.0f);
         player2->setHeadingAngle(player2->returnSpritesShape().getRotation());
@@ -211,11 +194,11 @@ void gamePlayScene::createAssets() {
         for(int i = 0; i < Constants::STICKS_NUMBER / 2; ++i) sticksRed[i] = std::make_unique<Sprite>(Constants::STICK_POSITIONSRED[i], Constants::STICK_SCALE, Constants::STICK_TEXTURE);
 
         pawn = std::make_unique<Sprite>(Constants::PAWN1_POSITION, Constants::PAWN1_SCALE, Constants::PAWN1_TEXTURE);
-        pawn2 = std::make_unique<Sprite>(Constants::PAWN2_POSITION, Constants::PAWN2_SCALE, Constants::PAWN2_TEXTURE); 
+        pawn2 = std::make_unique<Sprite>(Constants::PAWN2_POSITION, Constants::PAWN2_SCALE, Constants::PAWN2_TEXTURE);
 
-        backgroundBig = std::make_unique<Sprite>(Constants::BACKGROUNDBIG_POSITION, Constants::BACKGROUNDBIG_SCALE, Constants::BACKGROUNDBIG_TEXTURE); 
+        backgroundBig = std::make_unique<Sprite>(Constants::BACKGROUNDBIG_POSITION, Constants::BACKGROUNDBIG_SCALE, Constants::BACKGROUNDBIG_TEXTURE);
 
-        backgroundBigFinal = std::make_unique<Sprite>(Constants::BACKGROUNDBIGFINAL_POSITION, Constants::BACKGROUNDBIGFINAL_SCALE, Constants::BACKGROUNDBIGFINAL_TEXTURE); 
+        backgroundBigFinal = std::make_unique<Sprite>(Constants::BACKGROUNDBIGFINAL_POSITION, Constants::BACKGROUNDBIGFINAL_SCALE, Constants::BACKGROUNDBIGFINAL_TEXTURE);
         backgroundBigFinal->setVisibleState(false); // hide final background at the start
 
         backgroundBigHalfRed = std::make_unique<Sprite>(Constants::BACKGROUNDBIGHALF_POSITION, Constants::BACKGROUNDBIGHALF_SCALE, Constants::BACKGROUNDBIGHALF_TEXTURE);
@@ -224,21 +207,18 @@ void gamePlayScene::createAssets() {
         backgroundBigHalfBlue = std::make_unique<Sprite>(Constants::BACKGROUNDBIGHALF_POSITION, Constants::BACKGROUNDBIGHALF_SCALE, Constants::BACKGROUNDBIGHALF_TEXTURE);
         backgroundBigHalfBlue->setVisibleState(false); // hide half background at the start
 
-        button1 = std::make_unique<Button>(Constants::BUTTON1_POSITION, Constants::BUTTON1_SCALE, Constants::BUTTON1_TEXTURE, Constants::BUTTON1_ANIMATIONRECTS, Constants::BUTTON1_INDEXMAX, utils::convertToWeakPtrVector(Constants::BUTTON1_BITMASK)); 
-        button1->setRects(0); 
-
-        boardTiles[0] = std::make_shared<Tile>(Constants::BOARDTILES_SCALE, Constants::BOARDTILES_TEXTURE, Constants::BOARDTILES_RECTS[Constants::WALL_TILEX_INDEX], Constants::BOARDTILES_BITMASK[Constants::WALL_TILEX_INDEX], true); // walkable all true
-        boardTiles[1] = std::make_shared<Tile>(Constants::BOARDTILES_SCALE, Constants::BOARDTILES_TEXTURE, Constants::BOARDTILES_RECTS[Constants::WALL_TILEY_INDEX], Constants::BOARDTILES_BITMASK[Constants::WALL_TILEY_INDEX], true); 
-        boardTiles[2] = std::make_shared<Tile>(Constants::BOARDTILES_SCALE, Constants::BOARDTILES_TEXTURE, Constants::BOARDTILES_RECTS[Constants::PATH_TILE_INDEX], Constants::BOARDTILES_BITMASK[Constants::PATH_TILE_INDEX], true); 
-        boardTiles[3] = std::make_shared<Tile>(Constants::BOARDTILES_SCALE, Constants::BOARDTILES_TEXTURE, Constants::BOARDTILES_RECTS[Constants::P1_GOAL_TILE_INDEX], Constants::BOARDTILES_BITMASK[Constants::P1_GOAL_TILE_INDEX], true); 
-        boardTiles[4] = std::make_shared<Tile >(Constants::BOARDTILES_SCALE, Constants::BOARDTILES_TEXTURE, Constants::BOARDTILES_RECTS[Constants::P2_GOAL_TILE_INDEX], Constants::BOARDTILES_BITMASK[Constants::P2_GOAL_TILE_INDEX], true); 
-        boardTiles[5] = std::make_shared<Tile>(Constants::BOARDTILES_SCALE, Constants::BOARDTILES_TEXTURE, Constants::BOARDTILES_RECTS[Constants::BLANKWALL_TILE_INDEX], Constants::BOARDTILES_BITMASK[Constants::BLANKWALL_TILE_INDEX], true); 
-        boardTiles[6] = std::make_shared<Tile>(Constants::BOARDTILES_SCALE, Constants::BOARDTILES_TEXTURE, Constants::BOARDTILES_RECTS[Constants::BLANKP1_INDEX], Constants::BOARDTILES_BITMASK[Constants::BLANKP1_INDEX], true); 
-        boardTiles[7] = std::make_shared<Tile>(Constants::BOARDTILES_SCALE, Constants::BOARDTILES_TEXTURE, Constants::BOARDTILES_RECTS[Constants::BLANKP2_INDEX], Constants::BOARDTILES_BITMASK[Constants::BLANKP2_INDEX], true);  
-
-        boardTiles[8] = std::make_shared<Tile>(Constants::BOARDTILES_SCALE, Constants::BOARDTILES_TEXTURE, Constants::BOARDTILES_RECTS[Constants::WALL_INDEX], Constants::BOARDTILES_BITMASK[Constants::WALL_INDEX], false); 
-        boardTiles[9] = std::make_shared<Tile>(Constants::BOARDTILES_SCALE, Constants::BOARDTILES_TEXTURE, Constants::BOARDTILES_RECTS[Constants::WALLBLANK_INDEX], Constants::BOARDTILES_BITMASK[Constants::WALLBLANK_INDEX], false); 
-        boardTiles[10] = std::make_shared<Tile>(Constants::BOARDTILES_SCALE, Constants::BOARDTILES_TEXTURE, Constants::BOARDTILES_RECTS[Constants::WALLTOP_INDEX], Constants::BOARDTILES_BITMASK[Constants::WALLTOP_INDEX], false); 
+        // one tile type per rules::TileKind; borders are not walkable, every other tile starts walkable
+        const std::array<size_t, 11> tileRectIndex = {
+            Constants::WALL_TILEX_INDEX, Constants::WALL_TILEY_INDEX, Constants::PATH_TILE_INDEX,
+            Constants::P1_GOAL_TILE_INDEX, Constants::P2_GOAL_TILE_INDEX, Constants::BLANKWALL_TILE_INDEX,
+            Constants::BLANKP1_INDEX, Constants::BLANKP2_INDEX,
+            Constants::WALL_INDEX, Constants::WALLBLANK_INDEX, Constants::WALLTOP_INDEX
+        };
+        for (size_t kind = 0; kind < boardTiles.size(); ++kind) {
+            bool walkable = kind < static_cast<size_t>(rules::TileKind::BorderLong);
+            size_t rect = tileRectIndex[kind];
+            boardTiles[kind] = std::make_shared<Tile>(Constants::BOARDTILES_SCALE, Constants::BOARDTILES_TEXTURE, Constants::BOARDTILES_RECTS[rect], Constants::BOARDTILES_BITMASK[rect], walkable);
+        }
 
         boardTileMap = std::make_unique<BoardTileMap>(boardTiles, Constants::BOARDTILES_ROW, Constants::BOARDTILES_COL); // 19 x 21 tiles including walls
 
@@ -247,7 +227,7 @@ void gamePlayScene::createAssets() {
 
         // Music
         backgroundMusic = std::make_unique<MusicClass>(std::move(Constants::BACKGROUNDMUSIC_MUSIC), Constants::BACKGROUNDMUSIC_VOLUME);
-        if(backgroundMusic) backgroundMusic->returnMusic().play(); 
+        if(backgroundMusic) backgroundMusic->returnMusic().play();
         if(backgroundMusic) backgroundMusic->returnMusic().setLoop(Constants::BACKGROUNDMUSIC_LOOP);
 
         buttonClickSound = std::make_unique<SoundClass>(Constants::BUTTONCLICK_SOUNDBUFF, Constants::BUTTONCLICKSOUND_VOLUME);
@@ -259,510 +239,411 @@ void gamePlayScene::createAssets() {
         endingText->setVisibleState(false); // hide ending text at the start
 
         player1Text = std::make_unique<TextClass>(Constants::PLAYER1TEXT_POSITION, Constants::PLAYER1TEXT_SIZE, Constants::PLAYER1TEXT_COLOR, Constants::TEXT_FONT, Constants::PLAYER1TEXT_MESSAGE);
-        player2Text = std::make_unique<TextClass>(Constants::PLAYER2TEXT_POSITION, Constants::PLAYER2TEXT_SIZE, Constants::PLAYER2TEXT_COLOR, Constants::TEXT_FONT, Constants::PLAYER2TEXT_MESSAGE); 
-        insertItemsInQuadtree(); 
+        player2Text = std::make_unique<TextClass>(Constants::PLAYER2TEXT_POSITION, Constants::PLAYER2TEXT_SIZE, Constants::PLAYER2TEXT_COLOR, Constants::TEXT_FONT, Constants::PLAYER2TEXT_MESSAGE);
+        insertItemsInQuadtree();
         setInitialTimes();
 
         globalTimer.End("initializing assets in scene 1"); // for logging purposes
-    } 
+    }
     catch (const std::exception& e) {
         log_error("Exception in createAssets: " + std::string(e.what()));
     }
 }
 
-void gamePlayScene::setInitialTimes(){
-
-}
-
-void gamePlayScene::insertItemsInQuadtree(){
-    quadtree.insert(player);  
+// Only the players go in the quadtree: the board tiles never move and are looked up
+// through the board's own grid (BoardTileMap::getTilesInRect).
+void GamePlayScene::insertItemsInQuadtree(){
+    quadtree.insert(player);
     quadtree.insert(player2);
+}
 
-    for(int i = 0; i < Constants::BOARDTILES_ROW * Constants::BOARDTILES_COL; ++i){
-        auto& tilePtr = boardTileMap->getTile(i);
-        quadtree.insert(tilePtr);
+void GamePlayScene::setTime(){
+    if(ctx.gameScene1Flags.begin){
+        ctx.globalTime += ctx.deltaTime;
+    }
+    if(ctx.flagEvents.spacePressed || ctx.spacePressedElapsedTime) {
+        ctx.spacePressedElapsedTime += ctx.deltaTime;
+    } else {
+        ctx.spacePressedElapsedTime = 0.0f;
     }
 }
 
-void gamePlayScene::respawnAssets(){
-   
-} 
-
-void gamePlayScene::setTime(){
-    if(FlagSystem::gameScene1Flags.begin){
-        MetaComponents::globalTime += MetaComponents::deltaTime;
-    }
-    if(FlagSystem::flagEvents.spacePressed || MetaComponents::spacePressedElapsedTime) {
-        MetaComponents::spacePressedElapsedTime += MetaComponents::deltaTime; 
-    } else {
-        MetaComponents::spacePressedElapsedTime = 0.0f; 
-    }
-    
-} 
-
-void gamePlayScene::handleInput() {
+void GamePlayScene::handleInput() {
     handleMouseKey();
-    handleSpaceKey(); 
     handleMovementKeys();
 }
 
-void gamePlayScene::handleMouseKey() { 
+// Moves the current player's next stick to the wall slot under the mouse, and places it on click
+// if Quoridor's rules allow a wall there.
+void GamePlayScene::handleMouseKey() {
+    bool blueTurn = ctx.gameScene1Flags.playerBlueTurn;
+    bool redTurn = ctx.gameScene1Flags.playerRedTurn;
+    if (!boardTileMap || !player || !player2 || (!blueTurn && !redTurn)) return;
 
-    unsigned int stickIndex;
-    if(FlagSystem::gameScene1Flags.playerBlueTurn) stickIndex = stickIndexBlue;
-    else if(FlagSystem::gameScene1Flags.playerRedTurn) stickIndex = stickIndexRed;
-
-    if (!boardTileMap || stickIndex >= Constants::STICKS_NUMBER / 2 ) return;
-
-    sf::Vector2f mousePos = MetaComponents::middleViewmouseCurrentPosition_f;
-    if (mousePos.x == 0.0f && mousePos.y == 0.0f)  mousePos = sf::Vector2f{20.0f, 20.0f}; // Default position
-
-    int currentTileIndex = -1;
-    try {
-        currentTileIndex = boardTileMap->getTileIndex(mousePos);
-    } catch (const std::out_of_range& e) {
-        return;  // Mouse is outside tilemap bounds - exit early
+    // the waiting player's next stick goes back to its pile, in case it was left previewed on the board
+    auto& waitingSticks = blueTurn ? sticksRed : sticksBlue;
+    const auto& waitingPile = blueTurn ? Constants::STICK_POSITIONSRED : Constants::STICK_POSITIONSBLUE;
+    unsigned int waitingIndex = blueTurn ? stickIndexRed : stickIndexBlue;
+    if (waitingIndex < waitingSticks.size() && waitingSticks[waitingIndex]) {
+        sf::Sprite& stick = waitingSticks[waitingIndex]->returnSpritesShape();
+        stick.setPosition(waitingPile[waitingIndex]);
+        stick.setRotation(0.0f);
+        stick.setColor(sf::Color::White);
     }
 
-    if (currentTileIndex < 0 || currentTileIndex >= boardTileMap->getTileMapNumber()) return;
+    unsigned int& stickIndex = blueTurn ? stickIndexBlue : stickIndexRed;
+    if (stickIndex >= Constants::STICKS_NUMBER / 2) return; // no sticks left
 
-    size_t targetTileIndex = currentTileIndex;
+    sf::Vector2f mousePos = ctx.middleViewMouseCurrentPosition_f;
+    if (mousePos.x == 0.0f && mousePos.y == 0.0f) mousePos = sf::Vector2f{20.0f, 20.0f}; // Default position
 
-    // Find closest grey tile if current isn't grey
-    if (!boardTileMap->isGreyTile(currentTileIndex)) {
+    std::optional<size_t> currentTileIndex = boardTileMap->findTileIndex(mousePos);
+    if (!currentTileIndex) return; // Mouse is outside the board
+
+    // Find closest grey tile (wall slot) if current isn't grey
+    size_t targetTileIndex = *currentTileIndex;
+    if (!boardTileMap->isGreyTile(targetTileIndex)) {
         float minDistance = std::numeric_limits<float>::max();
         bool foundGreyTile = false;
 
         for (size_t i = 0; i < boardTileMap->getTileMapNumber(); ++i) {
-            if (boardTileMap->isGreyTile(i)) {
-                sf::Vector2f tilePos = boardTileMap->getTile(i)->getTileSprite().getPosition();
-                float dx = mousePos.x - tilePos.x;
-                float dy = mousePos.y - tilePos.y;
-                float distance = std::sqrt(dx * dx + dy * dy);
-
-                if (distance < minDistance) {
-                    minDistance = distance;
-                    targetTileIndex = i;
-                    foundGreyTile = true;
-                }
+            if (!boardTileMap->isGreyTile(i)) continue;
+            sf::Vector2f tilePos = boardTileMap->getTile(i)->getTileSprite().getPosition();
+            float distance = std::hypot(mousePos.x - tilePos.x, mousePos.y - tilePos.y);
+            if (distance < minDistance) {
+                minDistance = distance;
+                targetTileIndex = i;
+                foundGreyTile = true;
             }
         }
         if (!foundGreyTile) return;
     }
 
-    int row = targetTileIndex / Constants::BOARDTILES_ROW;
-    int col = targetTileIndex % Constants::BOARDTILES_ROW;
     bool isVertical = boardTileMap->isVerticalWallTile(targetTileIndex);
-
     sf::Vector2f stickPos = boardTileMap->getTile(targetTileIndex)->getTileSprite().getPosition();
     if (isVertical) stickPos.x += 9.0f;
 
-    if(FlagSystem::gameScene1Flags.playerBlueTurn){
-        sticksBlue[stickIndex]->returnSpritesShape().setPosition(stickPos);
-        sticksBlue[stickIndex]->returnSpritesShape().setRotation(isVertical ? 90.0f : 0.0f);
-    } else if (FlagSystem::gameScene1Flags.playerRedTurn){
-        sticksRed[stickIndex]->returnSpritesShape().setPosition(stickPos);
-        sticksRed[stickIndex]->returnSpritesShape().setRotation(isVertical ? 90.0f : 0.0f);
-    }
+    std::optional<size_t> bluePlayerTile = boardTileMap->findTileIndex(player->getSpritePos());
+    std::optional<size_t> redPlayerTile = boardTileMap->findTileIndex(player2->getSpritePos());
+    bool canPlace = bluePlayerTile && redPlayerTile &&
+                    rules::canPlaceWall(boardTileMap->getWalkableGrid(), targetTileIndex, *bluePlayerTile, *redPlayerTile);
 
-    if (!FlagSystem::flagEvents.mouseClicked) return; // Only apply changes on click
+    // preview the stick where it would go; red tint if the rules don't allow it there
+    sf::Sprite& stick = (blueTurn ? sticksBlue[stickIndex] : sticksRed[stickIndex])->returnSpritesShape();
+    stick.setPosition(stickPos);
+    stick.setRotation(isVertical ? 90.0f : 0.0f);
+    stick.setColor(canPlace ? sf::Color::White : sf::Color(255, 80, 80, 160));
 
-    unsigned int nextBlankTileIndex, nextTileIndex;
-    bool validPlacement = false;
+    if (!ctx.flagEvents.mouseClicked || !canPlace) return; // Only apply changes on a valid click
 
-    if (isVertical) {
-        if (row < Constants::BOARDTILES_ROW) {
-            nextBlankTileIndex = targetTileIndex + Constants::BOARDTILES_ROW + 2;
-            nextTileIndex = nextBlankTileIndex + Constants::BOARDTILES_ROW + 2;
-            validPlacement = true;
-        }
-    } else {
-        if (col < Constants::BOARDTILES_ROW) {
-            nextBlankTileIndex = targetTileIndex + 1;
-            nextTileIndex = nextBlankTileIndex + 1;
-            validPlacement = true;
-        }
-    }
+    for (size_t tile : rules::wallTilesFor(targetTileIndex).tiles) boardTileMap->getTile(tile)->setWalkable(false);
 
-    bool player1HasExit = true;
-    bool player2HasExit = true;
-
-    if (!validPlacement || nextBlankTileIndex >= boardTileMap->getTileMapNumber() || nextTileIndex >= boardTileMap->getTileMapNumber() || !player1HasExit || !player2HasExit) return;
-
-    // Before placing, verify all involved tiles are walkable
-    if (!boardTileMap->getTile(targetTileIndex)->getWalkable() || !boardTileMap->getTile(nextBlankTileIndex)->getWalkable() || !boardTileMap->getTile(nextTileIndex)->getWalkable()) return;
-
-    boardTileMap->getTile(targetTileIndex)->setWalkable(false);
-    boardTileMap->getTile(nextBlankTileIndex)->setWalkable(false);
-    boardTileMap->getTile(nextTileIndex)->setWalkable(false);
-
-    if(FlagSystem::gameScene1Flags.playerBlueTurn) ++stickIndexBlue;
-    else if (FlagSystem::gameScene1Flags.playerRedTurn) ++stickIndexRed;
-    FlagSystem::gameScene1Flags.stickPlaced = true;
-    if (FlagSystem::flagEvents.mouseClicked && buttonClickSound) buttonClickSound->returnSound().play();
+    ++stickIndex;
+    ctx.gameScene1Flags.stickPlaced = true;
+    if (buttonClickSound) buttonClickSound->returnSound().play();
 }
 
-void gamePlayScene::handleSpaceKey() {
-    if(MetaComponents::spacePressedElapsedTime) {
-       
-    }
-}
-
-void gamePlayScene::handleMovementKeys() {
+void GamePlayScene::handleMovementKeys() {
     handleEachPlayer(player, player2, p1pathCount, p1PrevPathIndex);
     handleEachPlayer(player2, player, p2pathCount, p2PrevPathIndex);
 }
 
-void gamePlayScene::handleEachPlayer(std::unique_ptr<Player>& playerNum, std::unique_ptr<Player>& playerToCheck, size_t& moveCount, unsigned int& prevPathIndex) { 
-    if (!playerNum || !playerNum->getMoveState()) return; 
-
-    // Get current state
-    bool turnInProgress = playerNum->getTurnInProgress(); 
-    int tilesMovedThisTurn = playerNum->getTlesMovedThisTurn(); 
-    bool isMoving = playerNum->getIsMoving(); 
-
-    sf::Vector2f targetPosition = playerNum->getTargetPosition(); 
-    int currentDirection = playerNum->getCurrentDirection(); 
-    bool isSpecialMovement = playerNum->getIsSpecialMovement();
-    bool hasReachedOtherPlayer = playerNum->getHasReachedOtherPlayer();
-
-    // Reset turn state at beginning of new move cycle 
-    if (moveCount == 0) { 
-        prevPathIndex = boardTileMap->getTileIndex(playerNum->getSpritePos()); 
-        playerNum->setTurnInProgress(false); 
-        playerNum->setTilesMovedThisTurn(0); 
-        playerNum->setIsMoving(false); 
-        playerNum->setIsSpecialMovement(false);
-        playerNum->setHasReachedOtherPlayer(false);
-    } 
-    ++moveCount; 
-
-    sf::Vector2f currentPos = playerNum->getSpritePos(); 
-    unsigned int currentTileIndex = boardTileMap->getTileIndex(currentPos); 
-
-    // Check if player is on their start tile
-    bool isOnStartTile = boardTileMap->isP1StartTile(currentTileIndex) || boardTileMap->isP2StartTile(currentTileIndex);
-    
-    // Check walkability at position
-    auto canWalkAtPosition = [&](sf::Vector2f pos, bool isBackward = false) -> bool { 
-        sf::FloatRect playerBounds = playerNum->returnSpritesShape().getGlobalBounds(); 
-        sf::FloatRect testBounds(pos.x - playerBounds.width * 0.3f, pos.y - playerBounds.height * 0.2f, 
-                                playerBounds.width * 0.6f, playerBounds.height * 0.4f); 
-
-        int collisionCount = 0; 
-        for (int i = 0; i < Constants::BOARDTILES_ROW * Constants::BOARDTILES_COL; ++i) { 
-            try { 
-                auto& tile = boardTileMap->getTile(i); 
-                if (tile && tile->getVisibleState() && !tile->getWalkable() && 
-                    tile->getTileSprite().getGlobalBounds().intersects(testBounds)) collisionCount++;
-            } catch (const std::exception& e) { 
-                log_warning("Tile collision check error: " + std::string(e.what())); 
-            } 
-        } 
-
-        if (isBackward) { 
-            sf::FloatRect currentBounds(currentPos.x - playerBounds.width * 0.3f, currentPos.y - playerBounds.height * 0.2f, 
-                                       playerBounds.width * 0.6f, playerBounds.height * 0.4f); 
-            int currentCollisions = 0; 
-            for (int i = 0; i < Constants::BOARDTILES_ROW * Constants::BOARDTILES_COL; ++i) { 
-                try { 
-                    auto& tile = boardTileMap->getTile(i); 
-                    if (tile && tile->getVisibleState() && !tile->getWalkable() && 
-                        tile->getTileSprite().getGlobalBounds().intersects(currentBounds)) currentCollisions++;
-                } catch (const std::exception& e) { 
-                    log_warning("Current collision check error: " + std::string(e.what())); 
-                } 
-            } 
-            return collisionCount <= currentCollisions; 
-        } 
-        return collisionCount == 0; 
-    }; 
-
-    // Get max tiles in direction
-    auto getMaxTilesInDirection = [&](unsigned int fromTileIndex, int direction, bool isSpecialMove = false) -> int { 
-        int col = fromTileIndex % Constants::BOARDTILES_COL; 
-        if ((direction == 1 && (boardTileMap->isP1StartTile(fromTileIndex) || (col + 1 < Constants::BOARDTILES_COL && boardTileMap->isP2StartTile(fromTileIndex + 1)))) || 
-            (direction == 3 && ((col > 0 && boardTileMap->isP1StartTile(fromTileIndex - 1)) || boardTileMap->isP2StartTile(fromTileIndex)))) return 1; 
-
-        int baseTiles;
-        switch (direction) { 
-            case 0: case 2: baseTiles = 2; break;
-            case 1: baseTiles = (col >= Constants::BOARDTILES_COL - 1) ? 0 : ((col == 0 || col == Constants::BOARDTILES_COL - 2) ? 1 : 2); break;
-            case 3: baseTiles = (col == 0) ? 0 : ((col == 1 || col == Constants::BOARDTILES_COL - 1) ? 1 : 2); break;
-            default: baseTiles = 0; break;
-        } 
-        return isSpecialMove ? (baseTiles * 2) : baseTiles;
-    }; 
-
-    // Get adjacent tile index
-    auto getAdjacentTileIndex = [&](unsigned int fromIndex, int direction, int distance) -> int { 
-        int row = fromIndex / Constants::BOARDTILES_COL, col = fromIndex % Constants::BOARDTILES_COL; 
-        switch (direction) { 
-            case 0: return (row >= distance) ? (row - distance) * Constants::BOARDTILES_COL + col : -1; 
-            case 1: return (col + distance < Constants::BOARDTILES_COL) ? row * Constants::BOARDTILES_COL + (col + distance) : -1; 
-            case 2: return (row + distance < Constants::BOARDTILES_ROW) ? (row + distance) * Constants::BOARDTILES_COL + col : -1; 
-            case 3: return (col >= distance) ? row * Constants::BOARDTILES_COL + (col - distance) : -1; 
-        } 
-        return -1; 
-    }; 
-
-    // Get tile center position
-    auto getTileCenter = [&](unsigned int tileIndex) -> sf::Vector2f { 
-        try { 
-            auto& tile = boardTileMap->getTile(tileIndex); 
-            if (tile && tile->getVisibleState()) { 
-                sf::FloatRect bounds = tile->getTileSprite().getGlobalBounds(); 
-                return sf::Vector2f(bounds.left + bounds.width / 2.0f, bounds.top + bounds.height / 2.0f); 
-            } 
-        } catch (const std::exception& e) { 
-            log_warning("Get tile center error: " + std::string(e.what())); 
-        } 
-        return sf::Vector2f(0, 0); 
-    }; 
-
-    // Get movement direction from rotation
-    auto getMovementDirection = [&](bool forward) -> int { 
-        float angle = playerNum->returnSpritesShape().getRotation(); 
-        while (angle < 0) angle += 360; 
-        while (angle >= 360) angle -= 360; 
-
-        int direction = (angle >= 315 || angle < 45) ? 1 : 
-                       (angle >= 45 && angle < 135) ? 2 : 
-                       (angle >= 135 && angle < 225) ? 3 : 0;
-        return forward ? direction : (direction + 2) % 4; 
-    }; 
-
-    // Check if other player is 2 tiles away
-    auto isOtherPlayerAt2Tiles = [&](int direction) -> bool {
-        if (!playerToCheck) return false;
-        unsigned int otherPlayerTileIndex = boardTileMap->getTileIndex(playerToCheck->getSpritePos());
-        int expectedTileIndex = getAdjacentTileIndex(currentTileIndex, direction, 2);
-        return (expectedTileIndex != -1 && expectedTileIndex == otherPlayerTileIndex);
-    };
-
-    // Handle ongoing movement
-    if (isMoving) { 
-        sf::Vector2f playerPos = playerNum->getSpritePos(); 
-        float distance = std::sqrt(std::pow(targetPosition.x - playerPos.x, 2) + std::pow(targetPosition.y - playerPos.y, 2)); 
-
-        if (distance <= Constants::TILE_THRESHOLD) {  
-            playerNum->changePosition(targetPosition); 
-            playerNum->updatePos(); 
-            playerNum->setIsMoving(false); 
-            playerNum->setCurrentDirection(-1); 
-            
-            if (isSpecialMovement && !hasReachedOtherPlayer) playerNum->setHasReachedOtherPlayer(true);
-        } else { 
-            switch (currentDirection) { 
-                case 0: physics::spriteMover(playerNum, physics::moveUp); break; 
-                case 1: physics::spriteMover(playerNum, physics::moveRight); break; 
-                case 2: physics::spriteMover(playerNum, physics::moveDown); break; 
-                case 3: physics::spriteMover(playerNum, physics::moveLeft); break; 
-            } 
-        } 
-        return; 
-    } 
-
-    // Handle rotation input - Allow infinite rotation on start tiles
-    if ((FlagSystem::flagEvents.aPressed || FlagSystem::flagEvents.dPressed) && 
-        (isOnStartTile || !turnInProgress || tilesMovedThisTurn == 0 || (isSpecialMovement && hasReachedOtherPlayer))) { 
-        if (FlagSystem::flagEvents.aPressed) playerNum->returnSpritesShape().rotate(-3.0f); 
-        if (FlagSystem::flagEvents.dPressed) playerNum->returnSpritesShape().rotate(3.0f); 
-        playerNum->setHeadingAngle(playerNum->returnSpritesShape().getRotation()); 
-    } 
-
-    // Attempt movement
-    auto attemptMovement = [&](bool isForward) -> bool { 
-        // FIXED: Allow infinite movement if on start tile, otherwise apply normal restrictions
-        if (!isOnStartTile) {
-            // Normal movement restrictions when NOT on start tile
-            if (!isSpecialMovement && tilesMovedThisTurn > 0) return false;
-            if (isSpecialMovement && tilesMovedThisTurn >= 4) return false;
-            if (isSpecialMovement && hasReachedOtherPlayer && tilesMovedThisTurn >= 4) return false;
-        }
-
-        int direction = getMovementDirection(isForward); 
-        int movementDistance = 2;
-        
-        // Determine special movement (only if not on start tile to avoid interference)
-        if (!isOnStartTile && !isSpecialMovement && tilesMovedThisTurn == 0 && isOtherPlayerAt2Tiles(direction)) {
-            playerNum->setIsSpecialMovement(true);
-            // Update local variable for this function call
-            isSpecialMovement = true;
-        }
-        else if (!isOnStartTile && isSpecialMovement && !hasReachedOtherPlayer) return false;
-
-        int maxTiles = getMaxTilesInDirection(currentTileIndex, direction, isSpecialMovement);
-        if (maxTiles <= 0) return false;
-        
-        movementDistance = std::min(movementDistance, maxTiles);
-
-        // Find furthest valid position
-        int validDistance = 0; 
-        for (int dist = 1; dist <= movementDistance; ++dist) { 
-            int testTileIndex = getAdjacentTileIndex(currentTileIndex, direction, dist); 
-            if (testTileIndex == -1) break; 
-
-            sf::Vector2f testPos = getTileCenter(testTileIndex); 
-            if (canWalkAtPosition(testPos, !isForward)) validDistance = dist; 
-            else break; 
-        } 
-
-        if (validDistance > 0) { 
-            // FIXED: Only set turnInProgress if we're actually going to move
-            if (!turnInProgress) playerNum->setTurnInProgress(true);
-            
-            int finalTileIndex = getAdjacentTileIndex(currentTileIndex, direction, validDistance); 
-            playerNum->setTargetPosition(getTileCenter(finalTileIndex)); 
-            playerNum->setCurrentDirection(direction); 
-            playerNum->setIsMoving(true); 
-            
-            if (!isOnStartTile) playerNum->setTilesMovedThisTurn(tilesMovedThisTurn + validDistance);
-            return true;
-        } 
-        
-        // FIXED: If we couldn't move and haven't moved any tiles yet, reset turn state
-        if (!isOnStartTile && tilesMovedThisTurn == 0) {
-            playerNum->setTurnInProgress(false);
-            playerNum->setIsSpecialMovement(false);
-            playerNum->setHasReachedOtherPlayer(false);
-        }
-        
-        return false;
-    }; 
-
-    // Trigger movement
-    if (FlagSystem::flagEvents.wPressed) attemptMovement(true);
-    if (FlagSystem::flagEvents.sPressed) attemptMovement(false);
-
-    // Apply screen boundaries
-    sf::Vector2f finalPos = playerNum->getSpritePos(); 
-    sf::FloatRect bounds = playerNum->returnSpritesShape().getGlobalBounds(); 
-    playerNum->changePosition(sf::Vector2f{
-        std::clamp(finalPos.x, bounds.width / 2, Constants::VIEW_SIZE_X - bounds.width / 2), 
-        std::clamp(finalPos.y, bounds.height / 2, Constants::VIEW_SIZE_Y - bounds.height / 2) 
-    }); 
-    playerNum->updatePos(); 
-
-    // Complete turn logic - MODIFIED: Only end turn if not on start tile
-    unsigned int newTileIndex = boardTileMap->getTileIndex(playerNum->getSpritePos()); 
-    bool shouldEndTurn = (!isSpecialMovement) || (isSpecialMovement && hasReachedOtherPlayer && tilesMovedThisTurn >= 4);
-    // std::cout  << "new tile index: " << newTileIndex << std::endl;
-    // std::cout << "previous tile index: " << prevPathIndex << std::endl;     
-    // std::cout << "is moving: " << isMoving << std::endl;
-    // std::cout << "should end turn: " << shouldEndTurn << std::endl;
-    // std::cout << "is on start tile: " << isOnStartTile << std::endl;
-
-    // MODIFIED: Don't end turn if still on start tile, allow infinite turns
-    if (newTileIndex != prevPathIndex && !isMoving && shouldEndTurn && !isOnStartTile) { 
-        FlagSystem::gameScene1Flags.moved = true; 
-        moveCount = 0; 
-        playerNum->setTurnInProgress(false); 
-        playerNum->setTilesMovedThisTurn(0); 
-        playerNum->setIsSpecialMovement(false);
-        playerNum->setHasReachedOtherPlayer(false);
-        prevPathIndex = newTileIndex; 
-    } 
+// Counts the non-walkable tiles (walls, borders) overlapping bounds
+int GamePlayScene::countWallCollisions(const sf::FloatRect& bounds) const {
+    int collisionCount = 0;
+    for (size_t index : boardTileMap->getTilesInRect(bounds)) {
+        const auto& tile = boardTileMap->getTile(index);
+        if (tile && tile->getVisibleState() && !tile->getWalkable() &&
+            tile->getTileSprite().getGlobalBounds().intersects(bounds)) ++collisionCount;
+    }
+    return collisionCount;
 }
 
-void gamePlayScene::handleGameEvents() { 
-    player1Text->updateText(Constants::PLAYER1TEXT_MESSAGE + " " + std::to_string(Constants::STICKS_NUMBER / 2 - stickIndexRed) + "/" + std::to_string(Constants::STICKS_NUMBER / 2));
-    player2Text->updateText(Constants::PLAYER2TEXT_MESSAGE + " " + std::to_string(Constants::STICKS_NUMBER / 2 - stickIndexBlue) + "/" + std::to_string(Constants::STICKS_NUMBER / 2));
+// Whether the player can stand at pos. When backing up, the player may already touch a
+// wall, so it is enough not to touch more walls than it does now.
+bool GamePlayScene::canWalkAtPosition(const Player& player, sf::Vector2f pos, sf::Vector2f currentPos, bool isBackward) const {
+    sf::FloatRect playerBounds = player.returnSpritesShape().getGlobalBounds();
+    auto boundsAt = [&](sf::Vector2f p) {
+        return sf::FloatRect(p.x - playerBounds.width * 0.3f, p.y - playerBounds.height * 0.2f,
+                             playerBounds.width * 0.6f, playerBounds.height * 0.4f);
+    };
 
-    physics::calculateRayCast3d(player, boardTileMap, rays, wallLine); // board specific
-    physics::calculateRayCast3d(player2, boardTileMap, rays2, wallLine2); // board specific
+    int collisionCount = countWallCollisions(boundsAt(pos));
+    if (isBackward) return collisionCount <= countWallCollisions(boundsAt(currentPos));
+    return collisionCount == 0;
+}
 
-    pawn2->updateSpritePos(player2->getSpritePos()); 
+// How many tiles (a square is 2 tiles away: gap, then square) the player may move from a tile
+int GamePlayScene::getMaxTilesInDirection(unsigned int fromTileIndex, rules::Direction direction, bool isSpecialMove) const {
+    using rules::Direction;
+    const int lastCol = rules::BOARD_COLS - 1;
+    int col = fromTileIndex % rules::BOARD_COLS;
+
+    // the start columns sit right next to the first path column, without a gap
+    if ((direction == Direction::Right && (boardTileMap->isP1StartTile(fromTileIndex) || (col + 1 < rules::BOARD_COLS && boardTileMap->isP2StartTile(fromTileIndex + 1)))) ||
+        (direction == Direction::Left && ((col > 0 && boardTileMap->isP1StartTile(fromTileIndex - 1)) || boardTileMap->isP2StartTile(fromTileIndex)))) return 1;
+
+    int baseTiles = 0;
+    switch (direction) {
+        case Direction::Up:
+        case Direction::Down:  baseTiles = 2; break;
+        case Direction::Right: baseTiles = (col >= lastCol) ? 0 : ((col == 0 || col == lastCol - 1) ? 1 : 2); break;
+        case Direction::Left:  baseTiles = (col == 0) ? 0 : ((col == 1 || col == lastCol) ? 1 : 2); break;
+    }
+    return isSpecialMove ? (baseTiles * 2) : baseTiles;
+}
+
+// Board direction the player faces (or backs into), from its rotation
+rules::Direction GamePlayScene::getMovementDirection(const Player& player, bool forward) const {
+    float angle = std::fmod(player.returnSpritesShape().getRotation(), 360.0f);
+    if (angle < 0) angle += 360.0f;
+
+    rules::Direction direction = (angle >= 315 || angle < 45) ? rules::Direction::Right :
+                                 (angle < 135)                ? rules::Direction::Down :
+                                 (angle < 225)                ? rules::Direction::Left : rules::Direction::Up;
+    return forward ? direction : rules::opposite(direction);
+}
+
+bool GamePlayScene::isOtherPlayerAt2Tiles(const Player* otherPlayer, unsigned int currentTileIndex, rules::Direction direction) const {
+    if (!otherPlayer) return false;
+    std::optional<size_t> otherPlayerTileIndex = boardTileMap->findTileIndex(otherPlayer->getSpritePos());
+    int expectedTileIndex = rules::adjacentIndex(currentTileIndex, direction, 2);
+    return otherPlayerTileIndex && expectedTileIndex != -1 && static_cast<size_t>(expectedTileIndex) == *otherPlayerTileIndex;
+}
+
+// Moves the player toward its target tile; snaps onto it once close enough
+void GamePlayScene::continueMovement(std::unique_ptr<Player>& playerNum) {
+    sf::Vector2f targetPosition = playerNum->getTargetPosition();
+    sf::Vector2f playerPos = playerNum->getSpritePos();
+    float distance = std::hypot(targetPosition.x - playerPos.x, targetPosition.y - playerPos.y);
+
+    if (distance <= Constants::TILE_THRESHOLD) {
+        playerNum->changePosition(targetPosition);
+        playerNum->updatePos();
+        playerNum->setIsMoving(false);
+        playerNum->setCurrentDirection(-1);
+
+        if (playerNum->getIsSpecialMovement() && !playerNum->getHasReachedOtherPlayer()) playerNum->setHasReachedOtherPlayer(true);
+        return;
+    }
+
+    switch (static_cast<rules::Direction>(playerNum->getCurrentDirection())) {
+        case rules::Direction::Up:    physics::spriteMover(playerNum, physics::moveUp, ctx.deltaTime); break;
+        case rules::Direction::Right: physics::spriteMover(playerNum, physics::moveRight, ctx.deltaTime); break;
+        case rules::Direction::Down:  physics::spriteMover(playerNum, physics::moveDown, ctx.deltaTime); break;
+        case rules::Direction::Left:  physics::spriteMover(playerNum, physics::moveLeft, ctx.deltaTime); break;
+    }
+}
+
+// Starts a move forward (W) or backward (S). Returns true if the player started moving.
+// Off the start column a player moves one square per turn, or jumps over the other
+// player (two moves of one square) when they stand face to face.
+bool GamePlayScene::attemptMovement(Player& playerNum, const Player* otherPlayer, unsigned int currentTileIndex, bool isOnStartTile, bool isForward) {
+    int tilesMovedThisTurn = playerNum.getTilesMovedThisTurn();
+    bool isSpecialMovement = playerNum.getIsSpecialMovement();
+    bool hasReachedOtherPlayer = playerNum.getHasReachedOtherPlayer();
+
+    // free movement on the start column, otherwise the normal restrictions apply
+    if (!isOnStartTile) {
+        if (!isSpecialMovement && tilesMovedThisTurn > 0) return false;
+        if (isSpecialMovement && tilesMovedThisTurn >= 4) return false;
+    }
+
+    rules::Direction direction = getMovementDirection(playerNum, isForward);
+
+    if (!isOnStartTile && !isSpecialMovement && tilesMovedThisTurn == 0 && isOtherPlayerAt2Tiles(otherPlayer, currentTileIndex, direction)) {
+        playerNum.setIsSpecialMovement(true);
+        isSpecialMovement = true;
+    }
+    else if (!isOnStartTile && isSpecialMovement && !hasReachedOtherPlayer) return false;
+
+    int maxTiles = getMaxTilesInDirection(currentTileIndex, direction, isSpecialMovement);
+    if (maxTiles <= 0) return false;
+    int movementDistance = std::min(2, maxTiles);
+
+    // Find furthest valid position
+    sf::Vector2f currentPos = playerNum.getSpritePos();
+    int validDistance = 0;
+    for (int dist = 1; dist <= movementDistance; ++dist) {
+        int testTileIndex = rules::adjacentIndex(currentTileIndex, direction, dist);
+        if (testTileIndex == -1) break;
+
+        if (canWalkAtPosition(playerNum, boardTileMap->getTileCenter(testTileIndex), currentPos, !isForward)) validDistance = dist;
+        else break;
+    }
+
+    if (validDistance > 0) {
+        playerNum.setTurnInProgress(true);
+
+        int finalTileIndex = rules::adjacentIndex(currentTileIndex, direction, validDistance);
+        playerNum.setTargetPosition(boardTileMap->getTileCenter(finalTileIndex));
+        playerNum.setCurrentDirection(static_cast<int>(direction));
+        playerNum.setIsMoving(true);
+
+        if (!isOnStartTile) playerNum.setTilesMovedThisTurn(tilesMovedThisTurn + validDistance);
+        return true;
+    }
+
+    // couldn't move and haven't moved yet: the turn hasn't started
+    if (!isOnStartTile && tilesMovedThisTurn == 0) {
+        playerNum.setTurnInProgress(false);
+        playerNum.setIsSpecialMovement(false);
+        playerNum.setHasReachedOtherPlayer(false);
+    }
+    return false;
+}
+
+// The turn ends once the player stopped on a new square (and finished a jump, if jumping).
+// Moving along the start column never ends the turn.
+void GamePlayScene::endTurnIfMoveDone(Player& playerNum, size_t& moveCount, unsigned int& prevPathIndex, bool isOnStartTile) {
+    std::optional<size_t> newTileIndex = boardTileMap->findTileIndex(playerNum.getSpritePos());
+    if (!newTileIndex) return;
+
+    bool isSpecialMovement = playerNum.getIsSpecialMovement();
+    bool shouldEndTurn = !isSpecialMovement || (playerNum.getHasReachedOtherPlayer() && playerNum.getTilesMovedThisTurn() >= 4);
+
+    if (*newTileIndex != prevPathIndex && !playerNum.getIsMoving() && shouldEndTurn && !isOnStartTile) {
+        ctx.gameScene1Flags.moved = true;
+        moveCount = 0;
+        playerNum.resetTurnState();
+        prevPathIndex = static_cast<unsigned int>(*newTileIndex);
+    }
+}
+
+void GamePlayScene::handleEachPlayer(std::unique_ptr<Player>& playerNum, std::unique_ptr<Player>& playerToCheck, size_t& moveCount, unsigned int& prevPathIndex) {
+    if (!playerNum || !playerNum->getMoveState() || !boardTileMap) return;
+
+    std::optional<size_t> currentTileIndex = boardTileMap->findTileIndex(playerNum->getSpritePos());
+    if (!currentTileIndex) return;
+
+    // Reset turn state at beginning of new move cycle
+    if (moveCount == 0) {
+        prevPathIndex = static_cast<unsigned int>(*currentTileIndex);
+        playerNum->resetTurnState();
+    }
+    ++moveCount;
+
+    bool isOnStartTile = boardTileMap->isP1StartTile(*currentTileIndex) || boardTileMap->isP2StartTile(*currentTileIndex);
+
+    // Handle ongoing movement
+    if (playerNum->getIsMoving()) {
+        continueMovement(playerNum);
+        return;
+    }
+
+    // Handle rotation input - free rotation on start tiles and before moving
+    bool canRotate = isOnStartTile || !playerNum->getTurnInProgress() || playerNum->getTilesMovedThisTurn() == 0 ||
+                     (playerNum->getIsSpecialMovement() && playerNum->getHasReachedOtherPlayer());
+    if ((ctx.flagEvents.aPressed || ctx.flagEvents.dPressed) && canRotate) {
+        if (ctx.flagEvents.aPressed) playerNum->returnSpritesShape().rotate(-3.0f);
+        if (ctx.flagEvents.dPressed) playerNum->returnSpritesShape().rotate(3.0f);
+        playerNum->setHeadingAngle(playerNum->returnSpritesShape().getRotation());
+    }
+
+    // Trigger movement
+    if (ctx.flagEvents.wPressed) attemptMovement(*playerNum, playerToCheck.get(), *currentTileIndex, isOnStartTile, true);
+    if (ctx.flagEvents.sPressed) attemptMovement(*playerNum, playerToCheck.get(), *currentTileIndex, isOnStartTile, false);
+
+    // Apply screen boundaries
+    sf::Vector2f finalPos = playerNum->getSpritePos();
+    sf::FloatRect bounds = playerNum->returnSpritesShape().getGlobalBounds();
+    playerNum->changePosition(sf::Vector2f{
+        std::clamp(finalPos.x, bounds.width / 2, Constants::VIEW_SIZE_X - bounds.width / 2),
+        std::clamp(finalPos.y, bounds.height / 2, Constants::VIEW_SIZE_Y - bounds.height / 2)
+    });
+    playerNum->updatePos();
+
+    endTurnIfMoveDone(*playerNum, moveCount, prevPathIndex, isOnStartTile);
+}
+
+void GamePlayScene::handleGameEvents() {
+    player1Text->updateText(Constants::PLAYER1TEXT_MESSAGE + " " + std::to_string(Constants::STICKS_NUMBER / 2 - stickIndexBlue) + "/" + std::to_string(Constants::STICKS_NUMBER / 2));
+    player2Text->updateText(Constants::PLAYER2TEXT_MESSAGE + " " + std::to_string(Constants::STICKS_NUMBER / 2 - stickIndexRed) + "/" + std::to_string(Constants::STICKS_NUMBER / 2));
+
+    sf::Vector2f sideViewSize = ctx.leftView.getSize(); // left and right views have the same size
+    physics::calculateRayCast3d(player, boardTileMap, rays, wallLine, sideViewSize); // board specific
+    physics::calculateRayCast3d(player2, boardTileMap, rays2, wallLine2, sideViewSize); // board specific
+
+    pawn2->updateSpritePos(player2->getSpritePos());
     pawn->updateSpritePos(player->getSpritePos());
 
-    physics::calculateSprite3D(pawn2, player, boardTileMap, pawnRedBlocked);
-    physics::calculateSprite3D(pawn, player2, boardTileMap, pawnBlueBlocked); 
+    physics::calculateSprite3D(pawn2, player, boardTileMap, pawnRedBlocked, sideViewSize);
+    physics::calculateSprite3D(pawn, player2, boardTileMap, pawnBlueBlocked, sideViewSize);
 
     backgroundBigHalfRed->setVisibleState(pawnRedBlocked);
     backgroundBigHalfBlue->setVisibleState(pawnBlueBlocked);
 
-    // check which players turn
-    if(FlagSystem::gameScene1Flags.playerRedTurn) {
+    auto showWinner = [&](const std::string& message) {
+        ctx.flagEvents.gameEnd = true;
+        backgroundBigFinal->setVisibleState(true); // show final background
+        backgroundBig->setVisibleState(false); // hide initial background
+        introText->updateText(message);
+        endingText->setVisibleState(true);
+    };
+
+    // check which player's turn it is
+    if(ctx.gameScene1Flags.playerBlueTurn) {
         introText->updateText("waiting for BLUE turn . . .");
-        player->setMoveState(true); // player 1 can move
-        player2->setMoveState(false); // player 2 cannot move
+        player->setMoveState(true); // blue can move
+        player2->setMoveState(false); // red cannot move
 
-        if(FlagSystem::gameScene1Flags.moved || FlagSystem::gameScene1Flags.stickPlaced) {
-            FlagSystem::gameScene1Flags.playerRedTurn = false; // switch to player 2's turn
-            FlagSystem::gameScene1Flags.playerBlueTurn = true; // set player 2's turn
-            FlagSystem::gameScene1Flags.moved = false; // reset moved flag
-            FlagSystem::gameScene1Flags.stickPlaced = false; // reset stick placed flag
+        if(ctx.gameScene1Flags.moved || ctx.gameScene1Flags.stickPlaced) {
+            ctx.gameScene1Flags.playerBlueTurn = false; // switch to red's turn
+            ctx.gameScene1Flags.playerRedTurn = true;
+            ctx.gameScene1Flags.moved = false;
+            ctx.gameScene1Flags.stickPlaced = false;
         }
 
-        if(boardTileMap->isP2StartTile(boardTileMap->getTileIndex(player->getSpritePos()))) {
-            FlagSystem::flagEvents.gameEnd = true; // player 1 reached goal tile
-            backgroundBigFinal->setVisibleState(true); // show final background
-            backgroundBig->setVisibleState(false); // hide initial background
-            introText->updateText("Player blue wins!"); 
-
-            endingText->setVisibleState(true); 
-        }
+        if(boardTileMap->isP2StartTile(boardTileMap->getTileIndex(player->getSpritePos()))) showWinner("Player blue wins!");
     }
-    else if(FlagSystem::gameScene1Flags.playerBlueTurn) {
+    else if(ctx.gameScene1Flags.playerRedTurn) {
         introText->updateText("waiting for RED turn . . .");
-        player2->setMoveState(true); // player 1 can move
-        player->setMoveState(false); // player 1 cannot move
+        player2->setMoveState(true); // red can move
+        player->setMoveState(false); // blue cannot move
 
-        if(FlagSystem::gameScene1Flags.moved || FlagSystem::gameScene1Flags.stickPlaced) {
-            FlagSystem::gameScene1Flags.playerBlueTurn = false; // switch to player 1's turn
-            FlagSystem::gameScene1Flags.playerRedTurn = true; // set player 1's turn
-            FlagSystem::gameScene1Flags.moved = false; // reset moved flag
-            FlagSystem::gameScene1Flags.stickPlaced = false; // reset stick placed flag
+        if(ctx.gameScene1Flags.moved || ctx.gameScene1Flags.stickPlaced) {
+            ctx.gameScene1Flags.playerRedTurn = false; // switch to blue's turn
+            ctx.gameScene1Flags.playerBlueTurn = true;
+            ctx.gameScene1Flags.moved = false;
+            ctx.gameScene1Flags.stickPlaced = false;
         }
 
-        if(boardTileMap->isP1StartTile(boardTileMap->getTileIndex(player2->getSpritePos()))) {
-            FlagSystem::flagEvents.gameEnd = true; // player 2 reached goal tile
-            backgroundBigFinal->setVisibleState(true); // show final background
-            backgroundBig->setVisibleState(false); // hide initial background
-            introText->updateText("Player red wins!");
-
-            endingText->setVisibleState(true);
-        }
+        if(boardTileMap->isP1StartTile(boardTileMap->getTileIndex(player2->getSpritePos()))) showWinner("Player red wins!");
     }
-} 
+}
 
-void gamePlayScene::update() {
+void GamePlayScene::update() {
     try {
-        changeAnimation();
-        quadtree.update();         
-    } 
+        quadtree.update();
+    }
     catch (const std::exception& e) {
         log_error("Exception in updateSprites: " + std::string(e.what()));
     }
 }
 
-void gamePlayScene::changeAnimation(){ // change animation for sprites. change animation for texts if necessary   
-    
-}
-
 // Draws only the visible sprite and texts
-void gamePlayScene::draw() {
+void GamePlayScene::draw() {
     try {
-        window.clear(sf::Color::Black); // set the base baskground color black
+        window.clear(sf::Color::Black); // set the base background color black
 
-        drawInleftView();
-        drawInmiddleView();
+        drawInLeftView();
+        drawInMiddleView();
         drawInRightView();
 
-        window.display(); 
-    } 
+        window.display();
+    }
     catch (const std::exception& e) {
         log_error("Exception in draw: " + std::string(e.what()));
     }
 }
 
-void gamePlayScene::drawInleftView(){
-    window.setView(MetaComponents::leftView);
+void GamePlayScene::drawInLeftView(){
+    window.setView(ctx.leftView);
 
     drawVisibleObject(backgroundBig);
     drawVisibleObject(backgroundBigFinal);
 
-    drawVisibleObject(scoreText); 
+    drawVisibleObject(scoreText);
 
     if(pawnRedBlocked){
         drawVisibleObject(pawn2);
@@ -775,10 +656,10 @@ void gamePlayScene::drawInleftView(){
     drawVisibleObject(endingText);
 }
 
-void gamePlayScene::drawInmiddleView(){
-    window.setView(MetaComponents::middleView);
+void GamePlayScene::drawInMiddleView(){
+    window.setView(ctx.middleView);
 
-    drawVisibleObject(boardTileMap); 
+    drawVisibleObject(boardTileMap);
 
     for(const auto& stick : sticksBlue) drawVisibleObject(stick);
     for(const auto& stick : sticksRed) drawVisibleObject(stick);
@@ -789,12 +670,11 @@ void gamePlayScene::drawInmiddleView(){
     drawVisibleObject(player1Text);
     drawVisibleObject(player2Text);
     drawVisibleObject(introText);
-
 }
 
-void gamePlayScene::drawInRightView(){
-    window.setView(MetaComponents::rightView);
-    
+void GamePlayScene::drawInRightView(){
+    window.setView(ctx.rightView);
+
     drawVisibleObject(backgroundBig);
     drawVisibleObject(backgroundBigFinal);
 
@@ -804,9 +684,8 @@ void gamePlayScene::drawInRightView(){
         window.draw(wallLine2);
     } else {
         window.draw(wallLine2);
-        drawVisibleObject(pawn); 
+        drawVisibleObject(pawn);
     }
 
     drawVisibleObject(endingText);
-
 }

@@ -1,25 +1,18 @@
 // network.hpp
+//
+// Two-player TCP connection over BSD sockets: one side hosts (listens on a
+// port), the other joins with the host's IP. A background thread receives
+// messages into a queue that the game loop drains each frame.
 
 #pragma once
 
-#define RUN_NETWORK 1
-#define BUFFER_SIZE 1024
-
-#if RUN_NETWORK
-
-#include <iostream>
-#include <string>
-#include <cstring>
-#include <unistd.h>
-#include <arpa/inet.h>
-#include <sys/socket.h>
-#include <netinet/in.h>
-#include <thread>
 #include <atomic>
-#include <queue>
 #include <mutex>
-#include <future>
-#include <regex>
+#include <queue>
+#include <string>
+#include <thread>
+
+#include "protocol.hpp"
 
 enum class NetworkRole {
     NONE,
@@ -27,53 +20,47 @@ enum class NetworkRole {
     CLIENT
 };
 
-struct NetworkMessage {
-    std::string type;
-    std::string data;
-    std::string sender;
-};
-
 class NetworkManager {
 public:
     NetworkManager();
     ~NetworkManager();
-    
+
+    NetworkManager(const NetworkManager&) = delete;
+    NetworkManager& operator=(const NetworkManager&) = delete;
+
     // Core networking functions
     std::string getLocalIP();
     bool runHost(int port);
     bool runClient(const std::string& host_ip, int port);
     void cleanup();
-    
+
     // Message handling
-    void sendMessage(const NetworkMessage& msg);
+    bool sendMessage(const NetworkMessage& msg); // false if the message could not be sent
     bool hasMessages();
     NetworkMessage getNextMessage();
-    
+
     // Status functions
     bool isNetworkConnected() const { return isConnected; }
     NetworkRole getRole() const { return role; }
-    void startListening();
-    void stopListening();
-    
+
 private:
-    int serverSocket;
-    int clientSocket;
-    NetworkRole role;
+    static constexpr size_t BUFFER_SIZE = 1024;
+    static constexpr int POLL_TIMEOUT_MS = 500; // how often the listener thread checks shouldStop
+
+    int serverSocket;               // listening socket (host only)
+    std::atomic<int> peerSocket;    // connection to the other player (both roles)
+    std::atomic<NetworkRole> role;
     std::atomic<bool> isConnected;
     std::atomic<bool> shouldStop;
-    
+
     // Threading for async communication
     std::thread listenerThread;
     std::queue<NetworkMessage> messageQueue;
     std::mutex queueMutex;
-    
-    // Internal functions
+    std::mutex sendMutex;
+
+    void startListening();
     void listenForMessages();
-    void handleClientConnection();
-    NetworkMessage parseMessage(const std::string& rawData);
-    std::string serializeMessage(const NetworkMessage& msg);
-
-    bool isValidIPv4(const std::string& ip);
+    bool acceptClient(); // host: waits for the other player to connect
+    static void configureSocket(int socket);
 };
-
-#endif

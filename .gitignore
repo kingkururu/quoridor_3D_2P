@@ -23,3 +23,5 @@ sfml_game_test
 
 # Logs
 *.log
+# Runtime log output
+libs/logging/loggingFiles/

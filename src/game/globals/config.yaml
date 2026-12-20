@@ -2,7 +2,7 @@
 world:
   scale: 1.0
   width: 1350 # entire window size
-  height: 450 # entire viwindowew size
+  height: 450 # entire window size
   frame_limit: 60 # fps
   title: "3D Quoridor 2P"
   view:
@@ -33,7 +33,7 @@ sprite:
 lobby:
   text:
     size: 100 # pixels 
-    path: "test/test-assets/fonts/ttf/font1.ttf" 
+    path: "assets/fonts/ttf/font1.ttf" 
     message: "Welcome to 3D Quoridor"
     position:
       x: 85.0 # pixels 
@@ -41,7 +41,7 @@ lobby:
     color: "WHITE" # sf::Color
   hostcode_text:
     size: 50 # pixels 
-    message: "Type Host IP:\n_ " # actual content in the text
+    message: "Host IP + Enter:\n_ " # actual content in the text
     position:
       x: 750.0 # pixels 
       y: 100.0 # pixels
@@ -65,7 +65,7 @@ sprites:
       y: 0.2 # for 2d space 
     index_max: 1 # number of total images for animation 
     animation_rows: 1 # number of rows for animation 
-    path: "test/test-assets/sprites/png/1.png"
+    path: "assets/sprites/png/1.png"
     position:
       x: 21.0 # pixels 
       y: 225.0 # pixels 
@@ -82,7 +82,7 @@ sprites:
       y: 0.2 # for 2d space 
     index_max: 1 # number of total images for animation 
     animation_rows: 1 # number of rows for animation 
-    path: "test/test-assets/sprites/png/2.png"
+    path: "assets/sprites/png/2.png"
     position:
       x: 430.0 # pixels 
       y: 225.0 # pixels 
@@ -92,7 +92,7 @@ sprites:
   button1:
     index_max: 3 # number of total images for animation 
     animation_rows: 1 # number of rows for animation 
-    path: "test/test-assets/sprites/png/button1.png"
+    path: "assets/sprites/png/button1.png"
     position:
       x: 470.0 # pixels 
       y: 290.0 # pixels 
@@ -100,14 +100,14 @@ sprites:
       x: 1.0
       y: 1.0
   button2:
-    path: "test/test-assets/sprites/png/button2.png"
+    path: "assets/sprites/png/button2.png"
     position:
       x: 690.0 # pixels 
       y: 290.0 # pixels 
   button3:
     index_max: 3 # number of total images for animation 
     animation_rows: 1 # number of rows for animation 
-    path: "test/test-assets/sprites/png/button3.png"
+    path: "assets/sprites/png/button3.png"
     position:
       x: 100.0 # pixels 
       y: 100.0 # pixels 
@@ -115,12 +115,12 @@ sprites:
       x: 1.0
       y: 1.0
   button4:
-    path: "test/test-assets/sprites/png/button4.png"
+    path: "assets/sprites/png/button4.png"
     position:
       x: 300.0 # pixels 
       y: 200.0 # pixels 
   pawn_1: # 
-    path: "test/test-assets/sprites/png/pawnBlue.png"
+    path: "assets/sprites/png/pawnBlue.png"
     position:
       x: 80.0 # pixels 
       y: 170.0 # pixels 
@@ -128,7 +128,7 @@ sprites:
       x: 1.0
       y: 1.0
   pawn_2: 
-    path: "test/test-assets/sprites/png/pawnRed.png"
+    path: "assets/sprites/png/pawnRed.png"
     position:
       x: 80.0 # pixels 
       y: 170.0 # pixels 
@@ -136,7 +136,7 @@ sprites:
       x: 1.0
       y: 1.0
   background_big:
-    path: "test/test-assets/sprites/png/pathBackground.png"
+    path: "assets/sprites/png/pathBackground.png"
     position:
       x: 0.0 # pixels 
       y: 0.0 # pixels
@@ -144,7 +144,7 @@ sprites:
       x: 1.0
       y: 1.0
   background_big_final:
-    path: "test/test-assets/sprites/png/destinationBackground.png" 
+    path: "assets/sprites/png/destinationBackground.png" 
     position:
       x: 0.0 # pixels 
       y: 0.0 # pixels
@@ -152,7 +152,7 @@ sprites:
       x: 1.0
       y: 1.0
   background_big_half:  
-    path: "test/test-assets/sprites/png/half1.png"
+    path: "assets/sprites/png/half1.png"
     position:
       x: 0.0 # pixels 
       y: 0.0 # pixels
@@ -160,11 +160,11 @@ sprites:
       x: 1.0
       y: 1.0
   background_1:
-    path: "test/test-assets/sprites/png/background1.png"
+    path: "assets/sprites/png/background1.png"
   background_2:
-    path: "test/test-assets/sprites/png/background2.png"
+    path: "assets/sprites/png/background2.png"
   stick:
-    path: "test/test-assets/sprites/png/stick.png"
+    path: "assets/sprites/png/stick.png"
     spacing: 21 # pixels, spacing between sticks
     starting_position:
       x: -30.0 # pixels
@@ -177,7 +177,7 @@ sprites:
    
 # Board settings
 board:
-  tiles_path: "test/test-assets/tiles/png/tilemap1.png"
+  tiles_path: "assets/tiles/png/tilemap1.png"
   scale:
     x: 1.0
     y: 1.0
@@ -199,7 +199,7 @@ board:
 # Text settings
 text:
   size: 20 # pixels 
-  font_path: "test/test-assets/fonts/ttf/font1.ttf"
+  font_path: "assets/fonts/ttf/font1.ttf"
   message: "" # actual content in the text
   position:
     x: 20.0 # pixels 
@@ -237,7 +237,7 @@ player2_text:
 # Music settings
 music:
   background_music:
-    path: "test/test-assets/sound/mp3/music1.mp3"
+    path: "assets/sound/mp3/music1.mp3"
     volume: 80.0 # percent
     ending_volume: 20.0 # percent
     loop: true
@@ -245,6 +245,6 @@ music:
 # Sound settings
 sound:
   button_click: 
-    path: "test/test-assets/sound/wav/button.wav"
+    path: "assets/sound/wav/button.wav"
     volume: 90.0 # percent
  

@@ -3,37 +3,14 @@
 //
 //
 
-#include "globals.hpp"  
+#include "globals.hpp"
+
+#include <ctime>
+#include <random>
+#include <sstream>
+#include <unordered_map>
+#include <yaml-cpp/yaml.h>
     
-namespace MetaComponents {
-    sf::Clock clock;
-    sf::View middleView; 
-    sf::View leftView; 
-    sf::View rightView;
-
-    sf::FloatRect getmiddleViewBounds(){
-        return {
-            middleView.getCenter().x - middleView.getSize().x / 2,
-            middleView.getCenter().y - middleView.getSize().y / 2,
-            middleView.getSize().x,
-            middleView.getSize().y
-        };
-    }
-
-    float getmiddleViewMinX(){
-        return middleView.getCenter().x - middleView.getSize().x / 2;
-    }
-    float getmiddleViewMaxX(){
-        return middleView.getCenter().x + middleView.getSize().x / 2;
-    }
-    float getmiddleViewMinY(){
-        return middleView.getCenter().y - middleView.getSize().y / 2;
-    }
-    float getmiddleViewMaxY(){
-        return middleView.getCenter().y + middleView.getSize().y / 2;       
-    }
-}   
-
 namespace SpriteComponents {
     Direction toDirection(const std::string& direction) {
         static const std::unordered_map<std::string, Direction> directionMap = {
@@ -78,7 +55,7 @@ namespace Constants {
     void initialize(){
         std::srand(static_cast<unsigned int>(std::time(nullptr))); 
 
-        readFromYaml(std::filesystem::path("test/test-src/game/globals/config.yaml"));
+        readFromYaml(std::filesystem::path("src/game/globals/config.yaml"));
 
         loadAssets();
         makeRectsAndBitmasks(); 
@@ -219,15 +196,15 @@ namespace Constants {
             RIGHTSTICK_OFFSET_X = config["sprites"]["stick"]["right_stick_offset_x"].as<float>();
             RIGHTSTICK_OFFSET_Y = config["sprites"]["stick"]["right_stick_offset_y"].as<float>();
           
-            unsigned short blueIndex = 0; // Index for STICK_POSITIONSBLUE
-            unsigned short redIndex = 0;  // Index for STICK_POSITIONSRED
+            unsigned short redIndex = 0; // Index for STICK_POSITIONSRED
+            unsigned short blueIndex = 0;  // Index for STICK_POSITIONSBLUE
             for (unsigned short i = 0; i < STICKS_NUMBER; ++i) {
                 if (i % 2) {
-                    STICK_POSITIONSRED[redIndex] = { STICK_STARTING_POSITION.x, STICK_STARTING_POSITION.y + i * STICK_SPACING };
-                    redIndex++;
-                } else { 
-                    STICK_POSITIONSBLUE[blueIndex] = { VIEW_SIZE_X + RIGHTSTICK_OFFSET_X + STICK_STARTING_POSITION.x, RIGHTSTICK_OFFSET_Y + STICK_STARTING_POSITION.y + i * STICK_SPACING };
+                    STICK_POSITIONSBLUE[blueIndex] = { STICK_STARTING_POSITION.x, STICK_STARTING_POSITION.y + i * STICK_SPACING };
                     blueIndex++;
+                } else { 
+                    STICK_POSITIONSRED[redIndex] = { VIEW_SIZE_X + RIGHTSTICK_OFFSET_X + STICK_STARTING_POSITION.x, RIGHTSTICK_OFFSET_Y + STICK_STARTING_POSITION.y + i * STICK_SPACING };
+                    redIndex++;
                 }
             }
 
@@ -315,7 +292,7 @@ namespace Constants {
             BUTTONCLICKSOUND_PATH = config["sound"]["button_click"]["path"].as<std::string>();
             BUTTONCLICKSOUND_VOLUME = config["sound"]["button_click"]["volume"].as<float>();
             
-            log_info("Succesfuly read yaml file");
+            log_info("Successfully read yaml file");
         } 
         catch (const YAML::BadFile& e) {
             log_error("Failed to load config file: " + std::string(e.what()));
@@ -488,7 +465,7 @@ namespace Constants {
         std::shared_ptr<sf::Uint8[]> bitmask(new sf::Uint8[bitmaskSize](), std::default_delete<sf::Uint8[]>());
 
         // Start processing only the last selected rows of the rectangle
-        unsigned int startRow = (height >= rows) ? height - rows : 0;
+        unsigned int startRow = (rows > 0 && height >= static_cast<unsigned int>(rows)) ? height - rows : 0;
 
         for (unsigned int y = startRow; y < height; ++y) {
             for (unsigned int x = 0; x < width; ++x) {

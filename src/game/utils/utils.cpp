@@ -5,6 +5,9 @@
 
 #include "utils.hpp"
 
+#include <algorithm>
+#include <iterator>
+
 namespace utils {
     std::vector<std::weak_ptr<unsigned char[]>> convertToWeakPtrVector(const std::vector<std::shared_ptr<unsigned char[]>>& bitMask) {
         std::vector<std::weak_ptr<unsigned char[]>> result;

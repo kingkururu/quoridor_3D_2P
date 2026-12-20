@@ -40,7 +40,7 @@ private:
 
 class AsyncLogger {
 public:
-    AsyncLogger() : logging_thread_(&AsyncLogger::processLogQueue, this), stop_thread_(false) {}
+    AsyncLogger() : stop_thread_(false), logging_thread_(&AsyncLogger::processLogQueue, this) {}
 
     ~AsyncLogger() {
         stop_thread_ = true;
@@ -72,9 +72,10 @@ private:
         }
     }
 
+    // declared in this order so both are ready before the thread starts
     LogQueue log_queue_;
-    std::thread logging_thread_;
     std::atomic<bool> stop_thread_;
+    std::thread logging_thread_;
 };
 
 // Singleton instance for AsyncLogger
@@ -95,8 +96,8 @@ void log_error(const std::string& message) {
 
 // Logging initialization and cleanup
 void init_logging() {
-    std::string info_log_file = "test/test-logging/loggingFiles/info.txt";
-    std::string error_log_file = "test/test-logging/loggingFiles/errors.txt";
+    std::string info_log_file = "libs/logging/loggingFiles/info.txt";
+    std::string error_log_file = "libs/logging/loggingFiles/errors.txt";
 
     auto info_console_sink = std::make_shared<spdlog::sinks::stdout_color_sink_mt>();
     auto error_console_sink = std::make_shared<spdlog::sinks::stdout_color_sink_mt>();

@@ -11,7 +11,7 @@
 #include <iostream> 
 #include <stdexcept>
 
-#include "../../test-logging/log.hpp"
+#include "log.hpp"
 
 
 class TextClass : public sf::Drawable {
@@ -22,7 +22,7 @@ public:
     const sf::Text& getText() const { return *text; } // now unnecessary 
 
     ~TextClass() = default;
-    bool const getVisibleState() const { return visibleState; }
+    bool getVisibleState() const { return visibleState; }
     void setVisibleState(bool VisibleState){ visibleState = VisibleState; }
     void updateText(const std::string& newText); 
     unsigned int getSize() const { return size; }

@@ -1,75 +1,42 @@
 #pragma once
 
-#include <type_traits>
-#include <iostream>
-#include <memory>
-#include <vector>
 #include <array>
+#include <cmath>
+#include <functional>
+#include <memory>
 #include <stdexcept>
-#include <SFML/Graphics.hpp>
-#include <math.h>
-#include <functional> 
+#include <tuple>
+#include <type_traits>
 #include <utility>
+#include <vector>
+#include <SFML/Graphics.hpp>
 
-#include "../../test-assets/sprites/sprites.hpp" 
-#include "../../test-assets/tiles/tiles.hpp" 
+#include "sprites.hpp"
+#include "tiles.hpp"
 
 
 namespace physics{
 
+    // Non-owning spatial index for sprites. The quadtree only stores pointers:
+    // the scene owns the sprites and must keep them alive while they are inserted.
     class Quadtree {
     public:
         Quadtree(float x, float y, float width, float height, size_t level = 0, size_t maxObjects = 10, size_t maxLevels = 5);
         ~Quadtree(){ clear(); };
         void clear();
 
+        void insert(Sprite* sprite);
         template<typename SpriteType>
-        void insert(SpriteType&& obj) {
-            try {
-                if constexpr (std::is_same_v<std::decay_t<SpriteType>, std::shared_ptr<Tile>>) {
-                    auto sprite = std::make_unique<Sprite>(obj->getTileSprite().getPosition(), obj->getScale(), obj->getTexture());
-                    
-                    if (nodes.empty()) {
-                        objects.push_back(sprite.get());
-                        log_info("Tile created and inserted into quadtree node.");
-                    } else {
-                        for (auto& node : nodes) {
-                            if (node->bounds.contains(sprite->returnSpritesShape().getPosition())) {
-                                node->insert(sprite);
-                                log_info("Tile inserted into child node.");
-                                return;
-                            }
-                        }
-                        objects.push_back(sprite.get());
-                        log_info("Tile inserted into current node (no suitable child found).");
-                    }
-                } else {
-                    // For unique_ptr, use obj directly without moving
-                    if (nodes.empty()) {
-                        objects.push_back(obj.get());
-                        log_info("Sprite inserted into quadtree node.");
-                    } else {
-                        for (auto& node : nodes) {
-                            if (node->bounds.contains(obj->returnSpritesShape().getPosition())) {
-                                node->insert(std::forward<SpriteType>(obj)); // Move only when passing to child
-                                log_info("Sprite inserted into child node.");
-                                return;
-                            }
-                        }
-                        objects.push_back(obj.get());
-                        log_info("Sprite inserted into current node (no suitable child found).");
-                    }
-                }
-            } catch (const std::exception& e) {
-                log_error("Error during insert: " + std::string(e.what()));
-            }
-        }
+        void insert(const std::unique_ptr<SpriteType>& sprite) { insert(static_cast<Sprite*>(sprite.get())); }
+
         std::vector<Sprite*> query(const sf::FloatRect& area) const;
         void subdivide();
         bool contains(const sf::FloatRect& bounds) const;
-        void update(); 
+        void update(); // re-sorts every sprite after they have moved
 
     private:
+        void collectAll(std::vector<Sprite*>& out) const;
+
         size_t maxObjects;
         size_t maxLevels;
         size_t level;
@@ -80,40 +47,41 @@ namespace physics{
 
     // moving object
     constexpr float gravity = 9.8f;
-    sf::Vector2f freeFall(float speed, sf::Vector2f originalPo);
-    sf::Vector2f jump(float& elapsedTime, float speed, sf::Vector2f originalPos, sf::Vector2f acceleration = {0.1f, 0.1f}); 
-    sf::Vector2f jumpToSurface(float& elapsedTime, float speed, sf::Vector2f originalPos, sf::Vector2f acceleration = {0.1f, 0.1f}); 
+    // every movement function takes the frame's delta time (seconds) first
+    sf::Vector2f freeFall(float deltaTime, float speed, sf::Vector2f originalPos);
+    sf::Vector2f jump(float deltaTime, float& elapsedTime, float speed, sf::Vector2f originalPos, sf::Vector2f acceleration = {0.1f, 0.1f});
+    sf::Vector2f jumpToSurface(float deltaTime, float& elapsedTime, float speed, sf::Vector2f originalPos, sf::Vector2f acceleration = {0.1f, 0.1f});
 
-    sf::Vector2f moveLeft(float speed, sf::Vector2f originalPos, sf::Vector2f acceleration = {1.0f, 1.0f}); 
-    sf::Vector2f moveRight(float speed, sf::Vector2f originalPos, sf::Vector2f acceleration = {1.0f, 1.0f});
-    sf::Vector2f moveUp(float speed, sf::Vector2f originalPos, sf::Vector2f acceleration = {1.0f, 1.0f});
-    sf::Vector2f moveDown(float speed, sf::Vector2f originalPos, sf::Vector2f acceleration = {1.0f, 1.0f});
+    sf::Vector2f moveLeft(float deltaTime, float speed, sf::Vector2f originalPos, sf::Vector2f acceleration = {1.0f, 1.0f});
+    sf::Vector2f moveRight(float deltaTime, float speed, sf::Vector2f originalPos, sf::Vector2f acceleration = {1.0f, 1.0f});
+    sf::Vector2f moveUp(float deltaTime, float speed, sf::Vector2f originalPos, sf::Vector2f acceleration = {1.0f, 1.0f});
+    sf::Vector2f moveDown(float deltaTime, float speed, sf::Vector2f originalPos, sf::Vector2f acceleration = {1.0f, 1.0f});
 
-    sf::Vector2f followDirVec(float speed, sf::Vector2f originalPos, sf::Vector2f acceleration, const sf::Vector2f& direction); 
-    sf::Vector2f followDirVecOpposite(float speed, sf::Vector2f originalPos, sf::Vector2f acceleration, const sf::Vector2f& direction); 
+    sf::Vector2f followDirVec(float deltaTime, float speed, sf::Vector2f originalPos, sf::Vector2f acceleration, const sf::Vector2f& direction);
+    sf::Vector2f followDirVecOpposite(float deltaTime, float speed, sf::Vector2f originalPos, sf::Vector2f acceleration, const sf::Vector2f& direction);
 
     template<typename SpriteType, typename MoveFunc, typename... Args>
-    void spriteMover(std::unique_ptr<SpriteType>& sprite, const MoveFunc& moveFunc, Args&&... args) {
+    void spriteMover(std::unique_ptr<SpriteType>& sprite, const MoveFunc& moveFunc, float deltaTime, Args&&... args) {
         float speed = sprite->getSpeed();
         sf::Vector2f originalPos = sprite->getSpritePos();
 
-        if constexpr (std::is_invocable_v<MoveFunc, float&, float, sf::Vector2f, sf::Vector2f>) {
+        if constexpr (std::is_invocable_v<MoveFunc, float, float&, float, sf::Vector2f, sf::Vector2f>) {
             // Handle time-based movement with acceleration
             auto&& argsTuple = std::forward_as_tuple(std::forward<Args>(args)...);
             float& elapsedTime = std::get<0>(argsTuple);
             sf::Vector2f acceleration = std::get<1>(argsTuple);
-            sprite->changePosition(moveFunc(elapsedTime, speed, originalPos, acceleration));
+            sprite->changePosition(moveFunc(deltaTime, elapsedTime, speed, originalPos, acceleration));
         } else {
             // Handle standard movement
             sf::Vector2f acceleration = sprite->getAcceleration();
             sf::Vector2f direction = sprite->getDirectionVector();
-            
-            if constexpr (std::is_invocable_v<MoveFunc, float, sf::Vector2f, sf::Vector2f, sf::Vector2f&>) {
-                sprite->changePosition(moveFunc(speed, originalPos, acceleration, direction));
-            } else if constexpr (std::is_invocable_v<MoveFunc, float, sf::Vector2f, sf::Vector2f>) {
-                sprite->changePosition(moveFunc(speed, originalPos, acceleration));
-            } else if constexpr (std::is_invocable_v<MoveFunc, float, sf::Vector2f>) {
-                sprite->changePosition(moveFunc(speed, originalPos));
+
+            if constexpr (std::is_invocable_v<MoveFunc, float, float, sf::Vector2f, sf::Vector2f, sf::Vector2f&>) {
+                sprite->changePosition(moveFunc(deltaTime, speed, originalPos, acceleration, direction));
+            } else if constexpr (std::is_invocable_v<MoveFunc, float, float, sf::Vector2f, sf::Vector2f>) {
+                sprite->changePosition(moveFunc(deltaTime, speed, originalPos, acceleration));
+            } else if constexpr (std::is_invocable_v<MoveFunc, float, float, sf::Vector2f>) {
+                sprite->changePosition(moveFunc(deltaTime, speed, originalPos));
             }
         }
         sprite->updatePos();
@@ -127,16 +95,16 @@ namespace physics{
         std::vector<std::vector<std::shared_ptr<Tile>>> spatialGrid;
         std::vector<std::shared_ptr<Tile>> allTiles;
     };
-    static TilemapLookup lookup;
 
     // walls
-    void initializeTilemapLookup(std::unique_ptr<BoardTileMap>& tileMap, TilemapLookup& lookup);    
+    void initializeTilemapLookup(std::unique_ptr<BoardTileMap>& tileMap, TilemapLookup& lookup);
     std::shared_ptr<Tile> fastTileLookup(const TilemapLookup& lookup, float worldX, float worldY);
-    bool isPointInTile(std::shared_ptr<Tile>& tile, float worldX, float worldY);
-    void calculateRayCast3d(std::unique_ptr<Player>& player, std::unique_ptr<BoardTileMap>& tileMap, sf::VertexArray& lines, sf::VertexArray& wallLine); 
+    bool isPointInTile(const std::shared_ptr<Tile>& tile, float worldX, float worldY);
+    // screenSize is the size of the view the 3D image is drawn in
+    void calculateRayCast3d(std::unique_ptr<Player>& player, std::unique_ptr<BoardTileMap>& tileMap, sf::VertexArray& lines, sf::VertexArray& wallLine, sf::Vector2f screenSize);
 
     // rescale sprite for 3D rendering
-    void calculateSprite3D(std::unique_ptr<Sprite>& sprite, std::unique_ptr<Player>& player, std::unique_ptr<BoardTileMap>& tileMap, bool& blockedView);
+    void calculateSprite3D(std::unique_ptr<Sprite>& sprite, std::unique_ptr<Player>& player, std::unique_ptr<BoardTileMap>& tileMap, bool& blockedView, sf::Vector2f screenSize);
     bool checkLineOfSightWithTileMap(sf::Vector2f start, sf::Vector2f end, std::unique_ptr<BoardTileMap>& tileMap);
     bool checkLineOfSightWithTileMapPrecise(sf::Vector2f start, sf::Vector2f end, std::unique_ptr<BoardTileMap>& tileMap);
 
@@ -167,8 +135,10 @@ namespace physics{
         sf::FloatRect bounds;
     };
 
-    template<typename Sprite> 
-    CollisionData extractCollisionData(Sprite&& sprite) {
+    template<typename SpritePtr>
+    CollisionData extractCollisionData(SpritePtr&& sprite) {
+        using SpriteType = std::decay_t<decltype(*sprite)>;
+
         CollisionData data;
         data.bounds = sprite->returnSpritesShape().getGlobalBounds();
         if(!sprite->isCentered()) {
@@ -177,19 +147,22 @@ namespace physics{
             data.position = sf::Vector2f{sprite->getSpritePos().x - data.bounds.width / 2, sprite->getSpritePos().y - data.bounds.height / 2};
         }
         data.radius = sprite->getRadius();
-        data.direction = sprite->getDirectionVector();
-        data.speed = sprite->getSpeed();
-        data.acceleration = sprite->getAcceleration();
+        data.speed = 0.0f;
 
-        if (sprite->isAnimated()) {
+        if constexpr (std::is_base_of_v<Movable, SpriteType>) {
+            data.direction = sprite->getDirectionVector();
+            data.speed = sprite->getSpeed();
+            data.acceleration = sprite->getAcceleration();
+        }
+
+        if constexpr (std::is_base_of_v<Animated, SpriteType>) {
             sf::IntRect rect = sprite->getRects();
             data.position = {data.bounds.left, data.bounds.top};
             data.size = {static_cast<float>(rect.width), static_cast<float>(rect.height)};
+            data.bitmask = sprite->getBitmask(sprite->getCurrIndex());
         } else {
             data.size = {data.bounds.width, data.bounds.height};
         }
-
-        data.bitmask = sprite->getBitmask(sprite->getCurrIndex());
         return data;
     }
 
@@ -228,29 +201,6 @@ namespace physics{
                 }
                 return false;
             }
-        } else if constexpr (std::is_same_v<std::decay_t<ObjType2>, std::shared_ptr<Tile>>) { 
-            auto& quadtree_ref = std::get<0>(std::forward_as_tuple(std::forward<Args>(args)...));
-            Quadtree* quadtree = &quadtree_ref;
-
-            sf::Vector2f position2 = obj2->getTileSprite().getPosition();
-            sf::Vector2f size2(obj2->getTileSprite().getGlobalBounds().width, obj2->getTileSprite().getGlobalBounds().height);
-
-            if (quadtree) {
-                auto potentialColliders1 = quadtree->query(sprite1->returnSpritesShape().getGlobalBounds());
-                auto potentialColliders2 = quadtree->query(obj2->getTileSprite().getGlobalBounds());
-                
-                if (potentialColliders1.empty() || potentialColliders2.empty()) return false;
-                for (const auto& collider1 : potentialColliders1) {
-                    for (const auto& collider2 : potentialColliders2) {
-                        if (collider1 == collider2) continue;
-                        if (boundingBoxCollision(data1.position, data1.size, position2, size2)) return true;      
-                    }
-                }
-                return false;
-            } else {
-                log_error("no quadtree found");
-            }
-            return false;
         } else { // Handle sprite vs. sprite with collision function and optional parameters
             if (!obj1) {
                 log_warning("First object is missing in collision detection");

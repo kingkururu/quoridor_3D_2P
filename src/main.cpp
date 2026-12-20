@@ -1,4 +1,4 @@
-#include "game/core/game.hpp"
+#include "game.hpp"
 
 int main() {
 

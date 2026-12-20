@@ -6,6 +6,8 @@
 
 #include "sprites.hpp"
 
+#include <cmath>
+
 // sprite class constructor; takes in position, scale, texture 
 Sprite::Sprite(sf::Vector2f position, sf::Vector2f scale, std::weak_ptr<sf::Texture> texture)
     : position(position), scale(scale), texture(texture), spriteCreated(std::make_unique<sf::Sprite>()), visibleState(true) {
@@ -79,38 +81,32 @@ Background::Background(sf::Vector2f position, sf::Vector2f scale, std::weak_ptr<
 }
  
 // Updates the background to move in a specified direction; need to fix it later cus the forth sprite doesn't wrap properly 
-void Background::updateBackground(float speed, SpriteComponents::Direction primaryDirection, SpriteComponents::Direction secondaryDirection) {
-    // Get the global bounds of the view
-    sf::FloatRect viewBounds(
-        MetaComponents::middleView.getCenter().x - MetaComponents::middleView.getSize().x / 2,
-        MetaComponents::middleView.getCenter().y - MetaComponents::middleView.getSize().y / 2,
-        MetaComponents::middleView.getSize().x,
-        MetaComponents::middleView.getSize().y
-    );
+void Background::updateBackground(float speed, const sf::FloatRect& viewBounds, float deltaTime,
+                                  SpriteComponents::Direction primaryDirection, SpriteComponents::Direction secondaryDirection) {
         // Calculate the current movement offset based on speed, deltaTime
     float offsetX = 0; // horizontal offset
     float offsetY = 0; // vertical offset
 
     // Set the offsets based on direction
     if (primaryDirection == SpriteComponents::Direction::RIGHT) {
-        offsetX = -speed * MetaComponents::deltaTime;
+        offsetX = -speed * deltaTime;
     } else if (primaryDirection == SpriteComponents::Direction::LEFT) {
-        offsetX = speed * MetaComponents::deltaTime;
+        offsetX = speed * deltaTime;
     } else if (primaryDirection == SpriteComponents::Direction::DOWN) {
-        offsetY = -speed * MetaComponents::deltaTime;
+        offsetY = -speed * deltaTime;
     } else if (primaryDirection == SpriteComponents::Direction::UP) {
-        offsetY = speed * MetaComponents::deltaTime;
+        offsetY = speed * deltaTime;
     }
 
     // Calculate offset for secondary direction (if provided)
     if (secondaryDirection == SpriteComponents::Direction::RIGHT) {
-        offsetX = -speed * MetaComponents::deltaTime;
+        offsetX = -speed * deltaTime;
     } else if (secondaryDirection == SpriteComponents::Direction::LEFT) {
-        offsetX = speed * MetaComponents::deltaTime;
+        offsetX = speed * deltaTime;
     } else if (secondaryDirection == SpriteComponents::Direction::DOWN) {
-        offsetY = -speed * MetaComponents::deltaTime;
+        offsetY = -speed * deltaTime;
     } else if (secondaryDirection == SpriteComponents::Direction::UP) {
-        offsetY = speed * MetaComponents::deltaTime;
+        offsetY = speed * deltaTime;
     }
 
     // Move all background sprites by the calculated offsets
@@ -139,9 +135,9 @@ void Background::updateBackground(float speed, SpriteComponents::Direction prima
 
 sf::FloatRect Background::getViewBounds(sf::Sprite& spriteNum) const {
     return {
-        spriteNum.getGlobalBounds().left, 
-        spriteNum.getGlobalBounds().width, 
-        spriteNum.getGlobalBounds().top, 
+        spriteNum.getGlobalBounds().left,
+        spriteNum.getGlobalBounds().top,
+        spriteNum.getGlobalBounds().width,
         spriteNum.getGlobalBounds().height
     }; 
 }
@@ -176,10 +172,10 @@ void Animated::setRects(int animNum){
     }
 }
 
-void Animated::changeAnimation() {
+void Animated::changeAnimation(float deltaTime) {
     try {
         if (animChangeState) {
-            elapsedTime += MetaComponents::deltaTime;
+            elapsedTime += deltaTime;
             if (elapsedTime > Constants::ANIMATION_CHANGE_TIME) {
                 ++currentIndex;
                 if (currentIndex >= indexMax) {
@@ -197,8 +193,8 @@ void Animated::changeAnimation() {
 
 float Animated::getRadius() const {
     if (!spriteCreated) {
-        return 0.0f;  
-        log_warning("\tUnable to get sprite's radius because sprite doesn't exist"); 
+        log_warning("\tUnable to get sprite's radius because sprite doesn't exist");
+        return 0.0f;
     }
     sf::IntRect rect = getRects();  // Retrieve the sf::IntRect for the sprite
     
@@ -244,7 +240,7 @@ sf::IntRect Animated::getRects() const {
 }
 
 // returns bitmask for a sprite 
-std::shared_ptr<sf::Uint8[]> const Animated::getBitmask(size_t index) const {
+std::shared_ptr<sf::Uint8[]> Animated::getBitmask(size_t index) const {
     try {
         if (index >= bitMask.size()) {
             throw std::out_of_range("Index out of range.");
@@ -265,29 +261,17 @@ void Player::updatePlayer(sf::Vector2f newPos) {
     log_info("Player position updated to (" + std::to_string(newPos.x) + ", " + std::to_string(newPos.y) + ")");
 }
 
-void Player::changeAnimation() {
+void Player::changeAnimation(float deltaTime) {
     try {
-        // Toggle firstTurnInstance based on previous turn
-        firstTurnInstance = (prevTurnBool == firstTurnInstance) ? false : true;
-
         if (animChangeState) {
-            elapsedTime += MetaComponents::deltaTime;
+            elapsedTime += deltaTime;
 
             // Change animation only if elapsed time exceeds threshold
             if (elapsedTime > Constants::ANIMATION_CHANGE_TIME) {
-                // Update animation index based on 'A' key press
-                if (FlagSystem::flagEvents.aPressed) {
-                    prevTurnBool = false;
-                    currentIndex = 6 + (currentIndex - 6 + 1) % 6; // Range 6 to 11
-                } else {
-                    prevTurnBool = true;
-                    currentIndex = (currentIndex + 1) % 6; // Range 0 to 5
-                }
+                if (turningLeft) currentIndex = 6 + (currentIndex - 6 + 1) % 6; // Range 6 to 11
+                else currentIndex = (currentIndex + 1) % 6; // Range 0 to 5
 
-                // Apply new animation board
                 setRects(currentIndex);
-
-                // Reset elapsed time after animation change
                 elapsedTime = 0.0f;
             }
         }
@@ -298,7 +282,7 @@ void Player::changeAnimation() {
 
 void Player::setHeadingAngle(float headingAngle){
     this->headingAngle = headingAngle;
-    float angleRad = headingAngle * (3.14f / 180.f);
+    float angleRad = headingAngle * (3.14159f / 180.f);
     directionVector.x = std::cos(angleRad);
     directionVector.y = std::sin(angleRad);
 }

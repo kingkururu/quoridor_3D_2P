@@ -7,57 +7,19 @@
 
 #include <SFML/Graphics.hpp>
 #include <SFML/Audio.hpp>
-#include <vector>
-#include <iostream> 
-#include <sstream>
-#include <fstream> 
-#include <yaml-cpp/yaml.h>
+#include <array>
 #include <filesystem>
-#include <random>
-#include <stack>
-#include <unordered_set>
+#include <memory>
+#include <string>
+#include <vector>
 
-#include "../test-logging/log.hpp"
+#include "log.hpp"
 
 namespace SpriteComponents {
     enum Direction { NONE, LEFT, RIGHT, UP, DOWN }; // for background movement only
 
     Direction toDirection(const std::string& direction); // convert string from yaml to Direction
     sf::Color toSfColor(const std::string& color); // convert string from yaml to sf::Color
-}
-
-namespace MetaComponents{
-    inline sf::Vector2i leftViewmouseClickedPosition_i {}; 
-    inline sf::Vector2f leftViewmouseClickedPosition_f {}; 
-
-    inline sf::Vector2i middleViewmouseClickedPosition_i {}; 
-    inline sf::Vector2f middleViewmouseClickedPosition_f {}; 
-    inline sf::Vector2f middleViewmouseCurrentPosition_f {};
-    inline sf::Vector2i middleViewmouseCurrentPosition_i {};
-
-    inline sf::Vector2i worldMouseClickedPosition_i {};
-    inline sf::Vector2f worldMouseClickedPosition_f {};
-    
-    inline float globalTime {};
-    inline float deltaTime {}; 
-    inline float spacePressedElapsedTime{};
-
-    extern sf::Clock clock;
-    extern sf::View middleView;
-    extern sf::View leftView;
-    extern sf::View rightView;
-
-    extern sf::FloatRect getmiddleViewBounds();
-    extern float getmiddleViewMinX();
-    extern float getmiddleViewMaxX();
-    extern float getmiddleViewMinY();
-    extern float getmiddleViewMaxY();
-
-    inline std::string inputText = "";
-
-    inline std::string hostIP = "";
-    inline bool hostTurn = false;
-    inline bool clientTurn = true;
 }
 
 namespace Constants { // not actually "constants" in terms of being fixed, but should never be altered after being read from the config.yaml file
@@ -198,8 +160,8 @@ namespace Constants { // not actually "constants" in terms of being fixed, but s
     inline sf::Vector2f STICK_STARTING_POSITION; // starting position of the first stick
     inline float RIGHTSTICK_OFFSET_X; // offset for right stick
     inline float RIGHTSTICK_OFFSET_Y; // offset for right stick
-    inline std::array<sf::Vector2f, STICKS_NUMBER> STICK_POSITIONSBLUE; 
-    inline std::array<sf::Vector2f, STICKS_NUMBER> STICK_POSITIONSRED;
+    inline std::array<sf::Vector2f, STICKS_NUMBER> STICK_POSITIONSRED; 
+    inline std::array<sf::Vector2f, STICKS_NUMBER> STICK_POSITIONSBLUE;
     inline sf::Vector2f STICK_SCALE;
     inline std::shared_ptr<sf::Texture> STICK_TEXTURE = std::make_shared<sf::Texture>();
 
@@ -285,49 +247,40 @@ namespace Constants { // not actually "constants" in terms of being fixed, but s
     inline std::shared_ptr<sf::SoundBuffer> BUTTONCLICK_SOUNDBUFF = std::make_shared<sf::SoundBuffer>();
 }
 
-// New namespace for flag events
+// Flag structs: what happened this frame (FlagEvents) and where each scene is (the rest).
 namespace FlagSystem {
-    
+
     struct FlagEvents {
         // game states
-        bool gameEnd; 
+        bool gameEnd = false;
 
         // keyboard inputs
-        bool wPressed;
-        bool aPressed;
-        bool sPressed;
-        bool dPressed;
-        bool bPressed;
-        bool mPressed;
+        bool wPressed = false;
+        bool aPressed = false;
+        bool sPressed = false;
+        bool dPressed = false;
+        bool bPressed = false;
+        bool mPressed = false;
 
-        bool leftPressed;
-        bool rightPressed;
-        bool downPressed;
-        bool upPressed;
+        bool leftPressed = false;
+        bool rightPressed = false;
+        bool downPressed = false;
+        bool upPressed = false;
 
-        bool spacePressed; 
-        bool mouseClicked;
+        bool spacePressed = false;
+        bool mouseClicked = false;
 
-        FlagEvents() : wPressed(false), aPressed(false), sPressed(false), dPressed(false), bPressed(false), mPressed(false), 
-                       leftPressed(false), rightPressed(false), downPressed(false), upPressed(false),  
-                       spacePressed(false), mouseClicked(false) {}
-
-        // resets every flag
+        // resets every flag (called at the start of each frame)
         void resetFlags() {
-            gameEnd = wPressed = aPressed = sPressed = dPressed = bPressed = mPressed = 
-                      leftPressed = rightPressed = downPressed = upPressed = 
-                      spacePressed = mouseClicked = false;
-            // log_info("General game flags reset complete");
+            gameEnd = wPressed = aPressed = sPressed = dPressed = bPressed = mPressed =
+                leftPressed = rightPressed = downPressed = upPressed =
+                spacePressed = mouseClicked = false;
         }
     };
 
-    inline FlagEvents flagEvents; 
-
     struct SceneEvents {
-        bool sceneEnd;
-        bool sceneStart; 
-
-        SceneEvents() : sceneEnd(false), sceneStart(false) {} 
+        bool sceneEnd = false;
+        bool sceneStart = false;
 
         void resetFlags() {
             sceneEnd = false;
@@ -337,59 +290,93 @@ namespace FlagSystem {
     };
 
     struct LobbyEvents {
-        bool sceneEnd;
-        bool sceneStart; 
-
-        LobbyEvents() : sceneEnd(false), sceneStart(true) {}
+        bool sceneEnd = false;
+        bool sceneStart = true; // the game opens in the lobby
 
         void resetFlags() {
             sceneEnd = false;
             sceneStart = false;
             log_info("Reset LobbyEvents flags");
         }
-    }; 
-    inline LobbyEvents lobbyEvents; // accesible from everywhere
+    };
 
     struct Lobby2Events {
-        bool sceneEnd;
-        bool sceneStart; 
-        bool hostButtonClicked;
-
-        Lobby2Events() : sceneEnd(false), sceneStart(false), hostButtonClicked(false) {}
+        bool sceneEnd = false;
+        bool sceneStart = false;
+        bool hostButtonClicked = false;
+        bool joinRequested = false; // Enter was pressed after typing the host's IP
 
         void resetFlags() {
             sceneEnd = false;
             sceneStart = false;
             hostButtonClicked = false;
-            log_info("Reset LobbyEvents flags");
+            joinRequested = false;
+            log_info("Reset Lobby2Events flags");
         }
-    }; 
-    inline Lobby2Events lobby2Events; // accesible from everywhere
+    };
 
     struct GameSceneEvents1 {
-        bool sceneEnd;
-        bool sceneStart; 
+        bool sceneEnd = false;
+        bool sceneStart = false;
 
-        bool begin; 
+        bool begin = false;
 
-        bool playerBlueTurn;
-        bool playerRedTurn;
+        bool playerBlueTurn = false;
+        bool playerRedTurn = true; // red moves first
 
-        bool stickPlaced; // true if player placed a stick
-        bool moved; // true if player moved
+        bool stickPlaced = false; // true if player placed a stick
+        bool moved = false; // true if player moved
 
-        GameSceneEvents1() : sceneEnd(false), sceneStart(false), begin(false), playerBlueTurn(true), playerRedTurn(false), stickPlaced(false), moved(false) {}
-
-          void resetFlags() {
+        void resetFlags() {
             sceneEnd = false;
             sceneStart = false;
             begin = false;
-            playerBlueTurn = true;  // Default to player 1's turn
-            playerRedTurn = false;
+            playerBlueTurn = false;
+            playerRedTurn = true;
             stickPlaced = false;
             moved = false;
             log_info("Reset GameSceneEvents1 flags");
         }
     };
-    inline GameSceneEvents1 gameScene1Flags; // accesible from everywhere 
 }
+
+// State shared by the game manager, the scenes and the network code. GameManager owns
+// the only instance and hands a reference to each scene, so nothing here is global.
+struct GameContext {
+    // time
+    sf::Clock clock;
+    float globalTime {};
+    float deltaTime {};
+    float spacePressedElapsedTime {};
+
+    // the three side-by-side views of the game scene
+    sf::View leftView;
+    sf::View middleView;
+    sf::View rightView;
+
+    // mouse, in the coordinates of each view
+    sf::Vector2i leftViewMouseClickedPosition_i {};
+    sf::Vector2f leftViewMouseClickedPosition_f {};
+    sf::Vector2i middleViewMouseClickedPosition_i {};
+    sf::Vector2f middleViewMouseClickedPosition_f {};
+    sf::Vector2f middleViewMouseCurrentPosition_f {};
+    sf::Vector2i middleViewMouseCurrentPosition_i {};
+    sf::Vector2i worldMouseClickedPosition_i {};
+    sf::Vector2f worldMouseClickedPosition_f {};
+
+    // lobby text input and networking
+    std::string inputText;
+    std::string hostIP;
+    bool hostTurn = false; // in a network game: whether the host / the client may play now
+    bool clientTurn = false;
+
+    // flags
+    FlagSystem::FlagEvents flagEvents;
+    FlagSystem::LobbyEvents lobbyEvents;
+    FlagSystem::Lobby2Events lobby2Events;
+    FlagSystem::GameSceneEvents1 gameScene1Flags;
+
+    sf::FloatRect getMiddleViewBounds() const {
+        return { middleView.getCenter() - middleView.getSize() / 2.0f, middleView.getSize() };
+    }
+};

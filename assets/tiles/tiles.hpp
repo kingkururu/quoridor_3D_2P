@@ -5,15 +5,15 @@
 
 #pragma once
 
-#include <stdio.h>
-#include <vector>
+#include <array>
+#include <filesystem>
 #include <memory>
+#include <optional>
+#include <vector>
 #include <SFML/Graphics.hpp>
-#include <fstream>
-#include <sstream>
-#include <iostream>
 
-#include "../../test-logging/log.hpp"
+#include "log.hpp"
+#include "rules.hpp"
 
 
 class Tile {
@@ -61,13 +61,13 @@ public:
     
     // Add a tile to the map at the specified grid position (x, y)
     void addTile(unsigned int x, unsigned int y, std::unique_ptr<Tile> tile); 
-    float const getTileWidth() const { return tileWidth; }
-    float const getTileHeight() const { return tileHeight; }
-    size_t const getTileMapWidth() const { return tileMapWidth; }
-    size_t const getTileMapHeight() const { return tileMapHeight; }
-    sf::Vector2f const getTileMapPosition() const { return tileMapPosition; }
-    unsigned int const getTileTypesNumber() const { return tileTypesNumber; }
-    bool const getVisibleState() const { return visibleState; }
+    float getTileWidth() const { return tileWidth; }
+    float getTileHeight() const { return tileHeight; }
+    size_t getTileMapWidth() const { return tileMapWidth; }
+    size_t getTileMapHeight() const { return tileMapHeight; }
+    sf::Vector2f getTileMapPosition() const { return tileMapPosition; }
+    unsigned int getTileTypesNumber() const { return tileTypesNumber; }
+    bool getVisibleState() const { return visibleState; }
     void setVisibleState(bool newVisibleState) { visibleState = newVisibleState; }
     std::unique_ptr<Tile>& getTile(size_t index);
 
@@ -87,32 +87,40 @@ private:
     virtual void draw(sf::RenderTarget& target, sf::RenderStates states) const override;
 };
 
+// The Quoridor board. Which tile goes where is decided by rules::tileKindAt.
 class BoardTileMap : public sf::Drawable {
 public:
-    explicit BoardTileMap(std::array<std::shared_ptr<Tile>, 11> tileTypesArr, size_t rowsTotal, size_t colsTotal); // need wall tile index, path tile index, p1 start tile index, p2 start tile index
-    bool const getVisibleState() const { return true; } // entire board, not each tiles
+    explicit BoardTileMap(std::array<std::shared_ptr<Tile>, 11> tileTypesArr, size_t rowsTotal, size_t colsTotal);
+    bool getVisibleState() const { return true; } // entire board, not each tiles
     std::shared_ptr<Tile>& getTile(size_t index);
-    size_t getTileMapNumber() const { return tiles.size(); } // returns the number of tiles in the board (483)
-    size_t getTileIndex(sf::Vector2i position); 
-    size_t getTileIndex(sf::Vector2f postiion);
-    bool isGreyTile(size_t index) const; 
+    size_t getTileMapNumber() const { return tiles.size(); } // number of tiles in the board (399)
+
+    // throws std::out_of_range if the position is outside the board
+    size_t getTileIndex(sf::Vector2i position) const;
+    size_t getTileIndex(sf::Vector2f position) const;
+    // same as getTileIndex, without throwing
+    std::optional<size_t> findTileIndex(sf::Vector2f position) const;
+
+    std::vector<size_t> getTilesInRect(const sf::FloatRect& area) const; // tiles overlapping area
+    sf::Vector2f getTileCenter(size_t index) const;
+    std::vector<bool> getWalkableGrid() const; // one entry per tile, for rules::canPlaceWall
+
+    bool isGreyTile(size_t index) const; // a tile where a wall can start
     bool isVerticalWallTile(size_t index) const;
     bool isP1StartTile(size_t index) const;
     bool isP2StartTile(size_t index) const;
 
 private:
-    size_t rowsTotal {};
-    size_t colsTotal {};
-    std::array<std::shared_ptr<Tile>, 399> tiles; // board with 19 x 21 tiles including walls
-    std::array<std::shared_ptr<Tile>, 11> tileTypesArr; // wall, path, goal, additional tile type
-    sf::Vector2i wallTileXSize; 
-    sf::Vector2i wallTileYSize;
-    sf::Vector2i blankWallTileSize;
-    sf::Vector2i pathTileSize; // size of path tile
-    sf::Vector2i goalTileSize; // size of goal tile for p1 and p2
-    sf::Vector2i blankp1TileSize; // size of blank tile for p1
-    sf::Vector2i blankp2TileSize; // size of blank tile for p
+    std::array<std::shared_ptr<Tile>, rules::BOARD_TILES> tiles; // board with 19 x 21 tiles including walls
+    std::array<std::shared_ptr<Tile>, 11> tileTypesArr; // indexed by rules::TileKind
 
-    virtual void draw(sf::RenderTarget& target, sf::RenderStates states) const override; // temporary
+    // pixel edges of the grid: rowEdges[r] is the top of row r (rowEdges[BOARD_ROWS] is the bottom),
+    // colEdges[r][c] is the left of column c in row r
+    std::array<float, rules::BOARD_ROWS + 1> rowEdges {};
+    std::array<std::array<float, rules::BOARD_COLS + 1>, rules::BOARD_ROWS> colEdges {};
+
+    static constexpr float START_X = -15.0f; // board position inside the middle view
+    static constexpr float START_Y = 32.0f;
+
+    virtual void draw(sf::RenderTarget& target, sf::RenderStates states) const override;
 };
-

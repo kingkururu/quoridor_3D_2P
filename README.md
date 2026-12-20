@@ -8,7 +8,7 @@ A simulated 3D implementation of the classic strategic board game Quoridor, buil
 
 ## Features
 
-- **Real-time Networking**: Berkeley sockets implementation for seamless multiplayer experience
+- **Networked 2-player**: Berkeley sockets (TCP) between a host and a client
 - **2.5D Graphics**: 3D-like board visualization with SFML-powered rendering using raycasting
 - **Interactive UI**: Intuitive controls for piece movement and wall placement
 
@@ -18,27 +18,28 @@ Quoridor is a strategic race game where:
 - **Objective**: Be the first player to reach the opposite side of the 9x9 board
 - **Movement**: Move your pawn one square per turn (orthogonally)
 - **Wall Placement**: Alternatively, place a wall to block your opponent's path
-- **Wall Restrictions**: Each player has 10 walls; walls cannot completely block a path to the goal
+- **Wall Restrictions**: Each player has 10 walls; a wall may not overlap another wall or completely block either player's path to the goal (an invalid wall preview is shown in red and cannot be placed)
 - **Victory Condition**: First player to reach any square on the opposite side wins
 
 ## Controls
 
-- **Click**: Place walls (horizontal/vertical)
+- **Click**: Place walls (horizontal/vertical) on your turn
 - **W**: Move forward
 - **S**: Move backward  
 - **A**: Rotate camera left / turn player left
 - **D**: Rotate camera right / turn player right
+- **Lobby**: Click *Host* to wait for a player, or type the host's IP address and press **Enter** to join
 
 
 ## Networking Features
 
-The game implements **Berkeley sockets** (BSD sockets/POSIX sockets) for multiplayer functionality:
+The game uses **Berkeley sockets** (BSD/POSIX sockets) over TCP, port 8080:
 
-- **Cross-Platform Compatibility**: Native socket API support on Unix-like systems
-- **Real-time Communication**: Low-latency game state synchronization
-- **Connection Management**: Automatic handling of client-server connections
-- **Game State Sync**: Seamless board updates across networked players
-- **Error Handling**: Robust network error detection and recovery
+- One player hosts (plays red), the other joins by IP (plays blue)
+- Messages are newline-delimited text (`TYPE|SENDER|DATA`), escaped so data can contain any character
+- Only the player whose turn it is can send moves; the host sends periodic state sync
+- A background thread receives messages; closing the game shuts the connection down cleanly
+- Both players need the same build (the message format is not versioned)
 
 ## Project Structure
 
@@ -53,6 +54,7 @@ The game implements **Berkeley sockets** (BSD sockets/POSIX sockets) for multipl
 │       ├── physics/           # Physics and collision detection
 │       ├── camera/            # SFML window and view management
 │       ├── utils/             # Utility functions
+│       ├── rules/             # Board layout and Quoridor rules (no SFML)
 │       └── scenes/            # Scene management
 │
 ├── assets/                    # Game assets
@@ -61,12 +63,12 @@ The game implements **Berkeley sockets** (BSD sockets/POSIX sockets) for multipl
 │   ├── tiles/                 # Tiles and tilemaps
 │   └── sprites/               # Sprites 
 │
-├── network/                   # Networking system
-│   └── network/               # network files
+├── network/                   # Networking system (sockets + message protocol)
 │
 ├── libs/                      # External libraries
 │   └── logging/               # Logging system
 │
+├── tests/                     # Unit tests (rules, protocol, loopback network)
 ├── Makefile                   # Build instructions
 └── README.md                  # Project documentation
 ```
@@ -77,7 +79,8 @@ The game implements **Berkeley sockets** (BSD sockets/POSIX sockets) for multipl
 - **Compiler**: Requires clang++ (or g++) with C++17 support
 - **SFML**: Simple and Fast Multimedia Library for graphics and windowing
 - **Network Support**: POSIX-compliant system for Berkeley sockets
-- **Custom Game Framework**: Built on top of the SFML Game Framework
+- **Libraries**: SFML 2.x, yaml-cpp, spdlog, fmt
+- **Custom Game Framework**: Built on top of my [SFML game template](https://github.com/kingkururu/sfml_game_template)
 
 ### Installation
 
@@ -87,12 +90,22 @@ The game implements **Berkeley sockets** (BSD sockets/POSIX sockets) for multipl
    cd quoridor_3D_2P
    ```
 
-2. **Build and Run the Game**:
+2. **Install dependencies (Debian/Ubuntu)**:
+   ```bash
+   sudo apt install clang pkg-config libsfml-dev libyaml-cpp-dev libspdlog-dev libfmt-dev
+   ```
+
+3. **Build and Run the Game**:
+   ```bash
+   make run
+   ```
+
+4. **Run the Unit Tests**:
    ```bash
    make test
    ```
 
-3. **Clean the Build**:
+5. **Clean the Build**:
    ```bash
    make clean
    ```
@@ -105,15 +118,13 @@ The game implements **Berkeley sockets** (BSD sockets/POSIX sockets) for multipl
    /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
    
    # Install SFML
-   brew install sfml@2
-   brew install .... (other missing libraries)
+   brew install sfml@2 yaml-cpp spdlog fmt
    ```
 
 2. **Configure PATH** (add to ~/.zshrc or ~/.bash_profile):
    ```bash
    export PATH="/opt/homebrew/bin:$PATH"
    export PATH="/opt/homebrew/opt/sfml@2/bin:$PATH"
-   export PATH="path to other libraries if any of them is missing)
    ```
 
 ## Key Learning Outcomes
@@ -128,7 +139,7 @@ The game implements **Berkeley sockets** (BSD sockets/POSIX sockets) for multipl
 - **Music**: [Game Background](https://pixabay.com/music/video-games-game-176807/) from Pixabay
 - **Graphics**: Custom artwork created using Canva
 - **Backgrounds**: Original board textures and visual designs using Canva
-- **Framework**: Built using the Custom SFML Game Framework
+- **Framework**: Built using my [SFML game template](https://github.com/kingkururu/sfml_game_template)
 
 ## Tools Used
 - **SFML**: https://github.com/SFML/SFML 
